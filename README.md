@@ -81,6 +81,7 @@ Repositório com exemplos em linguagem de montagem do Sapiens:
 - [Manual do Simulador de Cache](./tools/manual_simulador_cache.md)
 - [Simulador de Escalonamento de Páginas de Memória Virtual](./tools/simulador_paginas.html)
 - [Simulador de Sistemas de Arquivos FAT16](./tools/simulador_fat16.html)
+- [Configurador RAID](./tools/raid_configurator.html)
 - [Latência de acesso aos longo do tempo](./tools/latencia_interativa.html)
 
 # 3. Slides de apoio
