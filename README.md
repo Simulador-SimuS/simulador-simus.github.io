@@ -63,6 +63,15 @@ Ao longo do tempo diversos acréscimos foram feitos ao simulador SimuS, entre os
 - [Descrição do SimuS e do processador Sapiens](docs/SimuS.pdf)
 
 ### Simulador Web
+
+A versão 2.0 acrescenta o registrador IDX de 16 bits e o endereçamento indexado à arquitetura Sapiens.
+
+- [SimuS Web (v 2.0)](apps/simus-web-v2.0.html)
+- [Manual de utilização do SimuS Web 2.0 (PT)](docs/manual_simus_v2.0.html) · [Markdown](docs/manual_simus_v2.0.md)
+- [Arquitetura Sapiens 2.0: instruções, codificação e IDX](docs/manual_sapiens_v2.0.html) · [Markdown](docs/manual_sapiens_v2.0.md)
+- [Notas da versão 2.0](docs/NOTAS_v2.0.md)
+
+Versões anteriores e seus manuais:
 - [SimuS Web (v 1.0)](./simus-web-v1.0.html)
 - [SimuS Web (v 1.2)](apps/simus-web-v1.2.html)
 - [Manual de usuário do SimuS Web (PT)](docs/manual_simus.md)

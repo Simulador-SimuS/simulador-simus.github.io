@@ -1,0 +1,670 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SimuS 2.0 — Manual</title><style>body{font:16px/1.6 system-ui;max-width:1000px;margin:40px auto;padding:0 20px;color:#172033}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td{border:1px solid #ccd3de;padding:7px}tr:first-child{background:#eef2f8;font-weight:bold}pre{background:#eef2f8;padding:16px;overflow:auto}code{font-family:Consolas,monospace}a{color:#1756ad}</style><main><h1>SimuS</h1>
+<h2>Simulador do Processador Sapiens</h2>
+<h3>Manual de Utilização</h3>
+<p>Manual atualizado para o SimuS-Web 2.0.</p>
+<hr>
+<p>Esta versão possui manuais próprios e mantém a documentação 1.2 separada. Veja também <a href="manual_sapiens_v2.0.html">Arquitetura Sapiens 2.0</a>.</p>
+<p><strong>Compatibilidade dos fontes:</strong> os exemplos são distribuídos em linguagem de montagem e compilados normalmente na 2.0. Os 47 exemplos de ExemplosOk passaram nos testes de compatibilidade. LDS passa a atualizar N/Z; ADX não faz parte desta arquitetura.</p>
+<h2>1. Introdução</h2>
+<p>O SimuS (Simulador Sapiens) é uma ferramenta educacional desenvolvida para simular o funcionamento do processador Sapiens. Este simulador permite aos estudantes escrever, compilar e executar programas em linguagem de montagem, visualizando em tempo real o comportamento do processador, registradores, flags e memória.</p>
+<p>O SimuS oferece recursos avançados de depuração, incluindo execução passo a passo, breakpoints, visualização de memória e portas de entrada/saída simuladas.</p>
+<hr>
+<h2>2. Interface do Usuário</h2>
+<p>A linguagem da interface de usuário pode ser selecionada para português, inglês ou espanhol clicando-se em uma das bandeiras no canto superior da janela principal.</p>
+<p>A interface do SimuS está dividida em três painéis principais, cada um com funções específicas para facilitar o desenvolvimento e depuração de programas.</p>
+<h3>2.1. Painel Esquerdo - Editor e Execução</h3>
+<p>Este painel contém três abas que permitem editar código, visualizar erros e acompanhar a execução:</p>
+<h4>2.1.1. Aba Editor</h4>
+<p>Área de edição de código em linguagem de montagem com as seguintes características:</p>
+<ul>
+<li>Editor de texto com destaque de sintaxa para código em linguagem de montagem</li>
+<li>Fundo escuro para reduzir fadiga visual durante programação</li>
+<li>Fonte monoespaçada (Consolas) para melhor alinhamento do código</li>
+<li>Suporte a comentários (linhas iniciadas com ponto e vírgula ;)</li>
+</ul>
+<h4>2.1.2. Aba Erros</h4>
+<p>Exibe mensagens de erro geradas durante a compilação:</p>
+<ul>
+<li>Lista todos os erros encontrados no código fonte</li>
+<li>Cada erro mostra a linha e uma descrição do problema</li>
+<li>Clique em um erro para posicionar o cursor na linha correspondente no editor</li>
+<li>Indicador vermelho no título da aba mostra o número de erros encontrados</li>
+</ul>
+<h4>2.1.3. Aba Execução</h4>
+<p>Visualização do código compilado com recursos de depuração:</p>
+<ul>
+<li>Exibe o código em linguagem de montagem com endereços de memória em hexadecimal</li>
+<li>Destaque em amarelo na linha atual de execução (PC - Program Counter)</li>
+<li>Rótulos (*labels*) exibidos em cor laranja para fácil identificação</li>
+<li>Clique em qualquer linha para adicionar/remover breakpoint (marcado em vermelho no endereço)</li>
+<li>Rolagem automática para acompanhar a execução do programa</li>
+</ul>
+<h3>2.2. Painel Central - CPU e Controles</h3>
+<p>Este painel concentra todos os controles de execução e visualização do estado da CPU:</p>
+<h4>2.2.1. Botões de Controle</h4>
+<p>Cinco botões com cores distintas para controlar a execução:</p>
+<ul>
+<li><strong>Passo (Laranja):</strong> Executa uma única instrução e para. Ideal para depuração detalhada.</li>
+<li><strong>Executar (Verde):</strong> Executa o programa continuamente em velocidade normal (50ms por instrução). Para automaticamente em *breakpoints* ou ao encontrar a instrução <code>HLT</code>.</li>
+<li><strong>Turbo (Rosa):</strong> Executa o programa em alta velocidade (1000 instruções por ciclo). Útil para programas longos. Também respeita *breakpoints*.</li>
+<li><strong>Parar (Vermelho):</strong> Interrompe a execução em qualquer modo (Executar ou Turbo).</li>
+<li><strong>Reset (Preto):</strong> Reinicia o processador ao estado inicial após uma instrução <code>HLT</code>. Restaura PC, registradores e portas de E/S, mas preserva o conteúdo da memória.</li>
+</ul>
+<p>Abaixo dos controles, a linha Instruções / Acessos mostra os contadores reais da execução. Clique para expandir as leituras de código, leituras de dados e escritas de dados. O painel começa recolhido.</p>
+<p>Cada instrução executada conta uma unidade, inclusive NOP, HLT e TRAP. Cada byte acessado conta uma leitura ou escrita; uma palavra de 16 bits conta dois acessos. Leituras de código incluem opcode e operandos. Leituras de dados incluem ponteiros e pilha. O total soma as três categorias.</p>
+<p>Os serviços TRAP também contabilizam seus acessos, incluindo terminal e vídeo. A leitura de uma string inclui o terminador quando encontrado; cada gravação de pixel conta, inclusive gravações repetidas. Inspeção da memória, desenho da tela, carregamento e esperas de entrada não aumentam os contadores. Laços de consulta com IN continuam executando instruções e são contados.</p>
+<p>Reset e compilação bem-sucedida zeram os contadores. Parar e breakpoints preservam os valores. Passo, Executar e Turbo usam as mesmas regras; os números medem instruções e acessos por byte, não ciclos ou tempo.</p>
+<h4>2.2.2. Barra de Status</h4>
+<p>Exibe o estado atual do simulador em texto cinza, abaixo dos botões de controle. Mensagens incluem: *"Pronto"*, *"Executando..."*, *"TURBO - Executando..."*, *"HALT - Programa Finalizado"*, entre ras.</p>
+<h4>2.2.3. Registradores</h4>
+<p>Quatro caixas exibindo os valores dos registradores principais em hexadecimal:</p>
+<ul>
+<li><strong>AC (Acumulador):</strong> Registrador de 8 bits usado para operações aritméticas e lógicas (formato: XX)</li>
+<li><strong>IDX (Índice):</strong> Registrador de 16 bits, inicialmente 0000, usado no endereçamento indexado (<code>%deslocamento</code>).</li>
+<li><strong>PC (Program Counter):</strong> Registrador de 16 bits que aponta para o endereço da próxima instrução (formato: XXXX)</li>
+<li><strong>SP (Stack Pointer):</strong> Registrador de 16 bits que aponta para o topo da pilha (formato XXXX; valor inicial FFFF).</li>
+</ul>
+<h4>2.2.4. Instrução Atual</h4>
+<p>Caixa com fundo escuro exibindo o mnemônico da instrução atualmente apontada pelo PC. Exemplo: <code>LDA #0xFF</code>. Esta visualização em destaque amarelo-dourado facilita o acompanhamento da execução.</p>
+<h4>2.2.5. Flags (Sinalizadores)</h4>
+<p>Três indicadores visuais que mostram o estado dos flags do processador:</p>
+<ul>
+<li><strong>N (Negativo):</strong> Indica o bit de sinal do último resultado que atualizou as flags: bit 7 nas operações de 8 bits e bit 15 em <code>LDS</code>.</li>
+<li><strong>Z (Zero):</strong> Acende em azul quando o resultado da última operação é zero</li>
+<li><strong>C (Carry):</strong> Indica transporte na adição, empréstimo na subtração ou o bit expulso em um deslocamento. Instruções que não atualizam C preservam seu valor anterior. C não é uma flag de overflow com sinal.</li>
+</ul>
+<h4>2.2.6. Portas de Entrada/Saída</h4>
+<p>Interface simulada de periféricos com quatro componentes:</p>
+<ul>
+<li><strong>Banner - Texto:</strong> *Display* de texto largo que exibe caracteres ASCII enviados pela instrução <code>OUT 2</code>. Suporta múltiplas linhas e texto bidirecional. Exemplo: *"Sapiens 2.0"*.</li>
+<li><strong>Entrada (IN) - Hex/Bin:</strong> Campo de texto onde o usuário digita valores hexadecimais (00-FF) ou binários (8 bits) que serão lidos pela instrução <code>IN 0</code>. Pressione <code>ENTER</code> após digitar para confirmar o valor. Um LED verde acende quando há dado disponível.</li>
+<li><strong>Saída (OUT) - Hex/Bin:</strong> Display hexadecimal/binário que mostra o último valor enviado pela instrução <code>OUT 0</code>. Formato: XX ou XXXXXXXX.</li>
+<li><strong>LED de Status:</strong> Indicador verde que acende quando há dado digitado e confirmado na entrada, disponível para leitura via <code>IN 1</code> (porta de *status*).</li>
+</ul>
+<h3>2.3. Painel Direito - Visualização da Memória</h3>
+<p>Exibe o conteúdo da memória RAM em formato hexadecimal com navegação:</p>
+<h4>2.3.1. Barra de Navegação</h4>
+<p>Controles no topo do painel de memória:</p>
+<ul>
+<li><strong>Botão ‹ (Anterior):</strong> Retrocede 256 bytes (32 linhas) na visualização</li>
+<li><strong>Campo de Endereço:</strong> Caixa de texto central mostrando o endereço inicial da visualização em hexadecimal (formato: XXXX). Você pode digitar um endereço e pressionar ENTER para navegar diretamente.</li>
+<li><strong>Botão › (Próximo):</strong> Avança 256 bytes (32 linhas) na visualização.</li>
+<li><strong>Botão &lt; (Anterior):</strong> Recua 256 bytes (32 linhas) na visualização.</li>
+<li><strong>Botão PC:</strong> Navega automaticamente para o endereço atual do Program Counter, centralizando a visualização na instrução sendo executada.</li>
+<li>- <strong>Botão SP:</strong> Navega automaticamente para o endereço atual do Stack Pointer, centralizando a visualização na pilha do programa.</li>
+</ul>
+<h4>2.3.2. Grade de Memória</h4>
+<p>Visualização em grade hexadecimal com as seguintes características:</p>
+<ul>
+<li>Exibe 32 linhas de 8 bytes cada (256 bytes totais por tela)</li>
+<li>Coluna da esquerda mostra o endereço base de cada linha em hexadecimal</li>
+<li>Cabeçalho superior indica o offset (+0 a +7) para cada coluna</li>
+<li>Bytes com valor 00 são exibidos em cinza claro para facilitar identificação</li>
+<li>Byte apontado pelo PC é destacado com fundo amarelo</li>
+<li>Byte apontado pelo SP é destacado com fundo lilás </li>
+<li>Fonte monoespaçada garante alinhamento perfeito dos valores</li>
+</ul>
+<hr>
+<h2>3. Barra de Ferramentas de Arquivo</h2>
+<p>Localizada no topo do painel esquerdo, oferece botões para gerenciamento de arquivos e janelas auxiliares:</p>
+<ul>
+<li><strong>📂 Abrir:</strong> Abre um arquivo do disco (.txt, .asm, .sap). O conteúdo é carregado no editor, substituindo o código atual. O nome do arquivo é exibido na aba <strong>Editor</strong>.</li>
+<li><strong>💾 Salvar Como...:</strong> Salva o código atual do editor em um arquivo no disco. Abre diálogo do navegador para escolher o nome e local. Extensão padrão: .asm.</li>
+<li><strong>✔ Compilar:</strong> Compila o código em linguagen de montagem no editor. Se houver erros, a aba <strong>Erros</strong> é ativada automaticamente com a lista de problemas. Se a compilação for bem-sucedida, o código compilado é carregado na memória e a aba Execução é exibida. O PC é posicionado no endereço definido pela diretiva ORG.</li>
+<li><strong>Terminal:</strong> Mostra ou esconde a janela *pop-up* da console de texto. A janela pode ser movida arrastando sua barra de título.</li>
+<li><strong>Video:</strong> Mostra ou esconde a janela *pop-up* do display gráfico virtual. A janela também pode ser movida pela barra de título.</li>
+</ul>
+<h3>3.1. Janelas Pop-up</h3>
+<p>O Terminal e o Video são janelas flutuantes independentes. Para reposicioná-las, clique e arraste a barra superior da janela. O botão circular vermelho na barra de título fecha/esconde a janela.</p>
+<hr>
+<h2>4. Fluxo de Trabalho Típico</h2>
+<p>Siga estes passos para desenvolver e executar programas no SimuS:</p>
+<p>1. <strong>Editar o Código:</strong> Na aba <strong>Editor</strong>, escreva seu programa em linguagem de montagem. Use comentários (;) para documentar o código. Lembre-se de incluir a diretiva <code>ORG</code> para definir o endereço inicial e <code>END</code> para marcar o fim do programa.</p>
+<p>2. <strong>Compilar:</strong> Clique no botão <code>✔ Compilar</code>. Se houver erros, corrija-os conforme indicado na aba <strong>Erros</strong> e compile novamente.</p>
+<p>3. <strong>Definir Breakpoints (Opcional):</strong> Na aba <strong>Execução</strong>, clique nas linhas onde deseja pausar a execução. Um círculo vermelho aparecerá no endereço.</p>
+<p>4. <strong>Executar:</strong> Escolha um modo de execução:</p>
+<p>   - Passo: Para depuração detalhada, instrução por instrução</p>
+<p>   - Executar: Para velocidade normal, com visualização</p>
+<p>   - Turbo: Para programas longos, execução máxima</p>
+<p>5. <strong>Acompanhar a Execução:</strong> Observe os registradores, *flags*, memória e portas de E/S sendo atualizados em tempo real. A linha atual é destacada em amarelo na aba <strong>Execução</strong>.</p>
+<p>6. <strong>Interagir com E/S:</strong> Quando o programa executar <code>IN 0</code>, digite um valor hexadecimal no campo Entrada (Hex) e pressione <code>ENTER</code>. Valores enviados via OUT são exibidos automaticamente.</p>
+<p>7. <strong>Finalizar:</strong> O programa para automaticamente ao encontrar a instrução <code>HLT</code>. Use o botão <code>RESET</code> para reiniciar e executar novamente.</p>
+<p>8. <strong>Salvar:</strong> Use 💾 Salvar Como... para guardar seu trabalho em arquivo.</p>
+<hr>
+<h2>5. Conjunto de Instruções Sapiens</h2>
+<p>O processador Sapiens implementa as seguintes categorias de instruções:</p>
+<h4>Efeitos das instruções sobre as flags</h4>
+<table><tbody>
+<tr><td>Instruções</td><td>N e Z</td><td>C</td></tr>
+<tr><td><code>LDA</code>, <code>POP</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>NOT</code></td><td>Atualizadas pelo resultado de 8 bits</td><td>Preservada</td></tr>
+<tr><td><code>LDS</code>, <code>LDX</code></td><td>Atualizadas pelo valor de 16 bits carregado em SP/IDX</td><td>Preservada</td></tr>
+<tr><td><code>ADD</code>, <code>ADC</code>, <code>SUB</code>, <code>SBC</code></td><td>Atualizadas pelo resultado de 8 bits</td><td>Atualizada pelo transporte ou empréstimo</td></tr>
+<tr><td><code>SHL</code>, <code>SHR</code>, <code>SRA</code></td><td>Resultado final; preservadas com #0</td><td>Último bit retirado; preservada com #0</td></tr>
+<tr><td><code>STX</code>, <code>INX</code>, <code>DCX</code>, <code>STA</code>, <code>STS</code>, <code>JMP</code>, <code>JN</code>, <code>JP</code>, <code>JZ</code>, <code>JNZ</code>, <code>JC</code>, <code>JNC</code>, <code>JSR</code>, <code>RET</code>, <code>PUSH</code>, <code>IN</code>, <code>OUT</code>, <code>TRAP</code>, <code>NOP</code>, <code>HLT</code></td><td>Preservadas</td><td>Preservada</td></tr>
+</tbody></table>
+<p>Quando atualizadas, Z vale 1 se o resultado for zero e N recebe o bit de sinal (bit 7; em <code>LDS</code>/<code>LDX</code>, bit 15, com Z testando os 16 bits). <code>LDA</code>, <code>POP</code>, <code>LDS</code> e <code>LDX</code> alteram N/Z mesmo sendo instruções de transferência. <code>IN</code> e <code>TRAP</code> preservam as flags mesmo quando alteram AC.</p>
+<h3>5.1. Instruções de Transferência de Dados</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>LDA</td><td>Load Accumulator</td><td>Carrega AC com valor da memória ou imediato</td></tr>
+<tr><td>STA</td><td>Store Accumulator</td><td>Armazena AC na memória</td></tr>
+<tr><td>LDS</td><td>Load Stack Pointer</td><td>Carrega SP com valor de 16 bits</td></tr>
+<tr><td>STS</td><td>Store Stack Pointer</td><td>Armazena SP na memória (16 bits)</td></tr>
+</tbody></table>
+<table><tbody>
+<tr><td>LDX</td><td>Load Index</td><td>Carrega IDX com palavra de memória ou imediato; atualiza N/Z e preserva C</td></tr>
+<tr><td>STX</td><td>Store Index</td><td>Grava IDX como palavra little-endian; preserva flags</td></tr>
+<tr><td>INX</td><td>Increment Index</td><td>Incrementa IDX módulo 65536; preserva flags</td></tr>
+<tr><td>DCX</td><td>Decrement Index</td><td>Decrementa IDX módulo 65536; preserva flags</td></tr>
+</tbody></table>
+<h3>5.2. Instruções Aritméticas</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>ADD</td><td>Addition</td><td>AC = AC + operando (atualiza flags)</td></tr>
+<tr><td>ADC</td><td>Add with Carry</td><td>AC = AC + operando + C (atualiza flags)</td></tr>
+<tr><td>SUB</td><td>Subtraction</td><td>AC = AC - operando (atualiza flags)</td></tr>
+<tr><td>SBC</td><td>Subtract with Carry</td><td>AC = AC - operando - C (atualiza flags)</td></tr>
+</tbody></table>
+<p><strong>Convenção de empréstimo:</strong> após <code>SUB</code> ou <code>SBC</code>, C vale 1 se houve empréstimo (resultado intermediário menor que zero, antes de limitar AC a 8 bits) e 0 caso contrário. <code>SUB</code> ignora o C anterior; <code>SBC</code> o usa diretamente como empréstimo de entrada: <code>AC = (AC - operando - C_anterior) &amp; 0xFF</code>. Ambas atualizam N/Z pelo resultado final e substituem C pelo empréstimo de saída.</p>
+<p>Exemplos: <code>0 - 1</code> produz AC = <code>0xFF</code>, C = 1; <code>5 - 3</code> produz AC = 2, C = 0; <code>SBC</code> com AC = 3, operando = 3 e C anterior = 1 produz AC = <code>0xFF</code>, C = 1. Após <code>SUB</code>, C = 1 indica que o AC original era menor que o operando, considerando valores sem sinal. Em <code>ADD</code>/<code>ADC</code>, C = 1 indica soma maior que 255; <code>ADC</code> soma o C anterior.</p>
+<h3>5.3. Instruções Lógicas</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>AND</td><td>Logical AND</td><td>AC = AC &amp; operando (atualiza flags)</td></tr>
+<tr><td>OR</td><td>Logical OR</td><td>AC = AC \</td><td>operando (atualiza flags)</td></tr>
+<tr><td>XOR</td><td>Exclusive OR</td><td>AC = AC ^ operando (atualiza flags)</td></tr>
+<tr><td>NOT</td><td>Logical NOT</td><td>AC = ~AC (atualiza flags)</td></tr>
+</tbody></table>
+<h3>5.4. Instruções de Deslocamento</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>SHL</td><td>Shift Left</td><td>Desloca AC de 0 a 8 bits à esquerda, preenchendo com zero</td></tr>
+<tr><td>SHR</td><td>Shift Right</td><td>Desloca AC de 0 a 8 bits à direita, preenchendo com zero</td></tr>
+<tr><td>SRA</td><td>Shift Right Arithmetic</td><td>Desloca AC de 0 a 8 bits à direita, preservando o sinal</td></tr>
+</tbody></table>
+<p>SHL, SHR e SRA aceitam somente quantidade imediata: <code>#0</code> a <code>#8</code>. Sem operando, o montador gera <code>#1</code>: <code>SHR</code> e <code>SHR #1</code> são equivalentes. Direto e indireto não são permitidos.</p>
+<p>Cada instrução ocupa sempre dois bytes: opcode com modo imediato (<code>10</code>) e um byte de quantidade. Exemplos: <code>SHL #3</code>, <code>SHR #8</code> e <code>SRA #2</code>.</p>
+<p>O montador rejeita valores fora de 0–8. Como proteção adicional, a CPU limita a quantidade efetiva a <code>min(operando, 8)</code>: bytes 9, 32 ou 255 executam oito deslocamentos, sem aplicar módulo.</p>
+<p><code>#0</code> preserva AC e todas as flags. Para quantidades positivas, C recebe o último bit retirado e N/Z refletem o resultado final.</p>
+<p>Programas existentes que usam SHL, SHR e SRA sem operandos continuam válidos: o montador assume a quantidade #1.</p>
+<h3>5.5. Instruções de Controle de Fluxo</h3>
+<p>JMP, JN, JP, JZ, JNZ, JC, JNC e JSR aceitam endereçamento direto, indireto (<code>@</code>) ou indexado (<code>%</code>); imediato (<code>#</code>) é rejeitado. Use <code>JMP DESTINO</code> ou <code>JMP @PONTEIRO</code>. STA, STS, STX e TRAP também não aceitam imediato. IN/OUT recebem a porta sem prefixo.</p>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>JMP</td><td>Jump</td><td>Salta incondicionalmente para endereço</td></tr>
+<tr><td>JZ</td><td>Jump if Zero</td><td>Salta se flag Z = 1</td></tr>
+<tr><td>JNZ</td><td>Jump if Not Zero</td><td>Salta se flag Z = 0</td></tr>
+<tr><td>JN</td><td>Jump if Negative</td><td>Salta se flag N = 1</td></tr>
+<tr><td>JP</td><td>Jump if Positive</td><td>Salta se N = 0 e Z = 0 (estritamente positivo)</td></tr>
+<tr><td>JC</td><td>Jump if Carry</td><td>Salta se flag C = 1</td></tr>
+<tr><td>JNC</td><td>Jump if No Carry</td><td>Salta se flag C = 0</td></tr>
+</tbody></table>
+<h3>5.6. Instruções de Sub-rotina</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>JSR</td><td>Jump to Subroutine</td><td>Salva PC na pilha e salta para sub-rotina</td></tr>
+<tr><td>RET</td><td>Return</td><td>Retorna de sub-rotina (recupera PC da pilha)</td></tr>
+</tbody></table>
+<h3>5.7. Instruções de Pilha</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>PUSH</td><td>Push to Stack</td><td>Empilha AC (SP--, depois mem[SP] = AC)</td></tr>
+<tr><td>POP</td><td>Pop from Stack</td><td>Desempilha para AC (AC = mem[SP], depois SP++)</td></tr>
+</tbody></table>
+<h3>5.8. Instruções de Entrada/Saída</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>IN</td><td>Input</td><td>Lê dado da porta especificada para AC</td></tr>
+<tr><td>OUT</td><td>Output</td><td>Envia AC para porta especificada</td></tr>
+</tbody></table>
+<h4>Portas de E/S Disponíveis:</h4>
+<table><tbody>
+<tr><td>Instrução</td><td>Função</td></tr>
+<tr><td>IN 0</td><td>Lê valor hexadecimal digitado pelo usuário</td></tr>
+<tr><td>IN 1</td><td>Lê status da entrada (1 = dado disponível, 0 = sem dado)</td></tr>
+<tr><td>OUT 0</td><td>Envia AC para display hexadecimal de saída</td></tr>
+<tr><td>OUT 1</td><td>Sem efeito. A porta 1 é somente de leitura: IN 1 lê o status do registrador de entrada</td></tr>
+<tr><td>OUT 2</td><td>Envia caractere ASCII para banner de texto (adiciona ao final)</td></tr>
+<tr><td>OUT 3</td><td>Limpa o banner de texto</td></tr>
+</tbody></table>
+<h3>5.9. Instruções Especiais</h3>
+<table><tbody>
+<tr><td>Mnemônico</td><td>Nome</td><td>Descrição</td></tr>
+<tr><td>NOP</td><td>No Operation</td><td>Não faz nada (pode ser usado para timing)</td></tr>
+<tr><td>HLT</td><td>Halt</td><td>Para a execução do processador</td></tr>
+<tr><td>TRAP</td><td>Trap</td><td>Gera chamada de serviço</td></tr>
+</tbody></table>
+<h4>Operações de TRAP Disponíveis:</h4>
+<ul>
+<li>O número do TRAP é passado no acumulador. Parâmetros adicionais são passados no endereço de memória do operando.</li>
+<li>A instrução <code>TRAP</code> devolve códigos de resultado no acumulador, mas não atualiza as flags. Antes de testar o retorno com <code>JZ</code> ou <code>JNZ</code>, use uma instrução que atualize flags sem alterar o valor, como <code>OR #0</code>:</li>
+</ul>
+<pre><code>
+LDA #20
+
+TRAP VIDEO_CONFIG
+
+OR #0
+
+JNZ ERRO
+
+</code></pre>
+<table><tbody>
+<tr><td>Instrução</td><td>Função</td></tr>
+<tr><td>#0</td><td>Limpa o terminal da console</td></tr>
+<tr><td>#1</td><td>Lê caractere do terminal e salva no acumulador e endereço de memória do operando.</td></tr>
+<tr><td>#2</td><td>Escreve um caractere do endereço de memória do operando no terminal.</td></tr>
+<tr><td>#3</td><td>Lê uma cadeia de caracteres do terminal e salva no endereço de memória do operando.</td></tr>
+<tr><td>#4</td><td>Escreve uma cadeia de caracteres a partir do endereço operando (até achar um NULL)</td></tr>
+<tr><td>#5</td><td>Delay (Aguarda de 0 a 65535 ms)</td></tr>
+<tr><td>#6</td><td>Beep (Sintetizador de Áudio). Recebe a frequência e duração como parâmetros</td></tr>
+<tr><td>#7</td><td>Retorna um número pseudo-aleatório entre 0 e 99 no acumulador.</td></tr>
+<tr><td>#20</td><td>Configura o *display* gráfico virtual. O operando aponta para um bloco <code>DW base</code>, onde <code>base</code> é o início da memória de vídeo.</td></tr>
+<tr><td>#21</td><td>Limpa a memória de vídeo com uma cor. O operando aponta para <code>DB cor</code>.</td></tr>
+<tr><td>#22</td><td>Desenha um pixel. O operando aponta para <code>DB x, y, cor</code>.</td></tr>
+<tr><td>#23</td><td>Desenha uma reta. O operando aponta para <code>DB x0, y0, x1, y1, cor</code>.</td></tr>
+<tr><td>#24</td><td>Desenha um retângulo. O operando aponta para <code>DB x, y, largura, altura, cor, preenchido</code>.</td></tr>
+<tr><td>#25</td><td>Desenha um círculo. O operando aponta para <code>DB cx, cy, raio, cor, preenchido</code>.</td></tr>
+<tr><td>#30</td><td>Divisão sem sinal de 16 bits. Bloco: DW dividendo, divisor, quociente, resto.</td></tr>
+<tr><td>#31</td><td>Divisão sem sinal 8 / 8 bits. Bloco: DB dividendo, divisor, quociente, resto.</td></tr>
+<tr><td>#32</td><td>Multiplicação sem sinal 16 × 16 bits. Bloco: DW fator1, fator2, produto_baixo, produto_alto.</td></tr>
+<tr><td>#33</td><td>Multiplicação sem sinal 8 × 8 bits. Bloco: DB fator1, fator2; DW produto.</td></tr>
+</tbody></table>
+<h4>Divisão sem sinal de 16 bits (TRAP 30)</h4>
+<p>Disponível no SimuS-Web 1.01. Carregue 30 decimal no acumulador (LDA #30) e execute TRAP BLOCO ou TRAP @PTR. O bloco contém quatro palavras de 16 bits little-endian: dividendo (+0), divisor (+2), quociente (+4) e resto (+6). Entradas entre 0 e 65535 são preservadas. AC = 0 indica sucesso; AC = 1 indica divisão por zero, sem alterar os campos de saída. As flags são preservadas; use OR #0 antes de JZ/JNZ para testar o retorno. Endereços do bloco seguem o espaço circular de 16 bits da CPU (após 65535, continuam em 0).</p>
+<h4>Multiplicação sem sinal de 16 bits (TRAP 32)</h4>
+<p>Disponível no SimuS-Web 1.01. Use LDA #32 (decimal), seguido de TRAP BLOCO ou TRAP @PTR. O bloco de 8 bytes contém dois fatores de 16 bits sem sinal em +0 e +2, a palavra baixa do produto em +4 e a palavra alta em +6. Cada palavra usa little-endian; os quatro bytes de saída formam um inteiro de 32 bits little-endian. Entradas e flags são preservadas; AC retorna 0. Todos os produtos cabem em 32 bits, inclusive 65535 × 65535 = 4294836225. Para 1000 × 100, os bytes de saída são A0 86 01 00 (100000). Os endereços do bloco seguem o espaço circular de 16 bits da CPU.</p>
+<h4>Operações sem sinal de 8 bits (TRAPs 31 e 33)</h4>
+<p>Disponíveis no SimuS-Web 1.01. Selecione o serviço com LDA #31 ou LDA #33 (decimal) e execute TRAP BLOCO ou TRAP @PTR. Ambos usam um bloco de 4 bytes, preservam entradas e flags e aceitam operandos entre 0 e 255. No TRAP 31: dividendo em +0, divisor em +1, quociente em +2 e resto em +3 (todos DB). AC = 0 indica sucesso; divisor zero retorna AC = 1 sem alterar as saídas. Use OR #0 antes de JZ/JNZ para testar o retorno. No TRAP 33: fatores em +0 e +1 (DB), produto em +2 (DW), byte baixo em +2 e alto em +3. O produto de 16 bits little-endian chega a 65025 (255 × 255), sem overflow; AC = 0. Endereços seguem o espaço circular de 16 bits da CPU.</p>
+<h4>Display Gráfico Virtual</h4>
+<p>O *display* gráfico virtual tem resolução de 128 × 64 pixels. A memória de vídeo ocupa 8192 bytes consecutivos, com 1 byte por pixel. A serviço 20 de TRAP define qual trecho da memória de 64 KB será usado como área de vídeo. O endereço base deve estar alinhado em múltiplo de 256 e a área <code>base + 8192</code> não pode ultrapassar o limite da memória.</p>
+<p>O layout dos pixels é linear:</p>
+<pre><code>
+endereço = base + (y * 128) + x
+
+</code></pre>
+<p>As cores usam o formato de 8 bits <code>RRRGGGBB</code>:</p>
+<table><tbody>
+<tr><td>Valor</td><td>Cor aproximada</td></tr>
+<tr><td><code>224</code> / <code>0xE0</code></td><td>Vermelho</td></tr>
+<tr><td><code>28</code> / <code>0x1C</code></td><td>Verde</td></tr>
+<tr><td><code>3</code> / <code>0x03</code></td><td>Azul</td></tr>
+<tr><td><code>252</code> / <code>0xFC</code></td><td>Amarelo</td></tr>
+<tr><td><code>255</code> / <code>0xFF</code></td><td>Branco</td></tr>
+</tbody></table>
+<p>Retornos principais da serviço 20 de TRAP:</p>
+<table><tbody>
+<tr><td>AC</td><td>Significado</td></tr>
+<tr><td>0</td><td>Sucesso</td></tr>
+<tr><td>1</td><td>Endereço base não alinhado em 256 bytes</td></tr>
+<tr><td>2</td><td>A área de vídeo ultrapassa o limite da memória</td></tr>
+<tr><td>4</td><td>Usado pelas TRAPs gráficas quando o vídeo ainda não foi configurado</td></tr>
+</tbody></table>
+<hr>
+<h2>6. Modos de Endereçamento</h2>
+<p>O opcode mantém seis bits de identificador e dois de modo: (identificador &lt;&lt; 2) | modo.</p>
+<table><tbody>
+<tr><td>Bits</td><td>Modo</td><td>Exemplo</td><td>Bytes totais</td></tr>
+<tr><td>00</td><td>Direto</td><td>LDA 0x2000</td><td>3</td></tr>
+<tr><td>01</td><td>Indireto</td><td>LDA @0x2000</td><td>3</td></tr>
+<tr><td>10</td><td>Imediato</td><td>LDA #10; LDS #1000; LDX #1000</td><td>2 para AC; 3 para SP/IDX</td></tr>
+<tr><td>11</td><td>Indexado</td><td>LDA %0; LDA %-2</td><td>2</td></tr>
+</tbody></table>
+<p>Endereço efetivo indexado: (IDX + deslocamento com sinal de 8 bits) &amp; 0xFFFF. O deslocamento obrigatório vai de −128 a 127; % isolado é erro. Não há leitura de ponteiro. O cálculo preserva IDX e flags. Em saltos, o endereço calculado é o destino; em TRAP, é o início do bloco de parâmetros. JSR salva o PC após consumir o deslocamento.</p>
+<p>Direto/indireto usam um endereço de 16 bits; indireto lê um ponteiro de 16 bits. Palavras e imediatos de 16 bits usam little-endian. O byte alto de uma palavra em FFFF está em 0000. LDX %0 lê a palavra usando IDX anterior, antes de substituir IDX; STX %0 grava o IDX anterior no endereço calculado.</p>
+<p>Instruções sem operando usam um byte e modo 00. IN/OUT usam modo 00 e um byte de porta sem prefixos. SHL/SHR/SRA usam modo 10 com quantidade 0–8; sem operando, assumem #1. Imediato é proibido em stores, saltos e TRAP; indexado é proibido em I/O, deslocamentos e instruções sem operando.</p>
+<hr>
+<h2>7. Formato dos operandos</h2>
+<p>O Sapiens suporta vários tipos de formatos para os operando das instruçõoes:</p>
+<ul>
+<li>Decimal: 10 - O número sem decoradores</li>
+<li>Binário: 0b01010101 ou 01010101B</li>
+<li>Hexadecimal: 0x05 ou 05H (tem começar com digito numérico)</li>
+</ul>
+<h3>7.1. HI() e LO(): bytes do endereço de um rótulo</h3>
+<p>Disponível no SimuS-Web 2.0. <code>HI(ROTULO)</code> extrai o byte alto do endereço: <code>(endereço &gt;&gt; 8) &amp; 0xFF</code>. <code>LO(ROTULO)</code> extrai o byte baixo: <code>endereço &amp; 0xFF</code>. O argumento deve ser um único rótulo de memória, inclusive rótulo de código. Constantes EQU não são aceitas, mesmo na forma NOME: EQU valor ou quando representam um endereço. Números, expressões e chamadas aninhadas também são rejeitados. Maiúsculas/minúsculas e espaços em torno do argumento são aceitos.</p>
+<p>Exemplo: para VETOR no endereço 0x1234, LDA #LO(VETOR) carrega 0x34 e LDA #HI(VETOR) carrega 0x12. DB LO(VETOR), HI(VETOR) produz os mesmos bytes little-endian que DW VETOR.</p>
+<p>HI/LO podem ser usados nos contextos que aceitam valores numéricos, respeitando suas faixas e modos. Referências futuras são permitidas em instruções, DB, DW e END; ORG, DS e EQU exigem que o rótulo já esteja definido. Uma constante pode receber o resultado de LO(VETOR), mas não pode ser argumento de HI/LO.</p>
+<p>LDA #VETOR continua usando o endereço completo: aceita endereços de 0 a 255 e gera erro de faixa acima disso, sem truncamento. Use explicitamente HI ou LO para selecionar o byte. As funções são avaliadas pelo montador e não alteram opcodes ou modos de endereçamento. Na versão 2.0, LDX #VETOR carrega o endereço completo em IDX.</p>
+<h2>8. Diretivas do Montador</h2>
+<p>O montador do SimuS reconhece as seguintes diretivas:</p>
+<table><tbody>
+<tr><td>Diretiva</td><td>Descrição</td><td>Exemplo</td><td>Efeito</td></tr>
+<tr><td><code>ORG endereço</code></td><td>Define o endereço inicial do programa</td><td><code>ORG 0</code></td><td>Programa inicia no endereço 0</td></tr>
+<tr><td><code>END [endereço]</code></td><td>Define o ponto de entrada</td><td><code>END INICIO</code></td><td>Sem operando, entrada 0; dados após END são permitidos</td></tr>
+<tr><td><code>DB valor[, valor...]</code></td><td>Define um ou mais bytes (8 bits)</td><td><code>DB 0xFF, 10, 1010B</code></td><td>Armazena a lista de bytes na memória</td></tr>
+<tr><td><code>DW valor[, valor...]</code></td><td>Define uma ou mais words (16 bits)</td><td><code>DW 0x1234, 1000</code></td><td>Armazena words em *little-endian*</td></tr>
+<tr><td><code>DS quantidade</code></td><td>Define espaço (reserva bytes)</td><td><code>DS 10</code></td><td>Reserva 10 bytes zerados</td></tr>
+<tr><td><code>LABEL EQU valor</code></td><td>Define uma constante</td><td><code>TESTE EQU 10</code></td><td>TESTE será igual 10</td></tr>
+</tbody></table>
+<p>&gt; Constantes podem usar <code>LABEL EQU valor</code> ou <code>LABEL: EQU valor</code>. ORG, DS e EQU aceitam números ou símbolos já definidos; referências futuras são permitidas nos operandos de instruções, DB, DW e END.</p>
+<p>&gt;</p>
+<h3>Uso de Rótulos (Labels):</h3>
+<p>Rótulos podem ser definidos antes de qualquer instrução ou diretiva, terminando com dois pontos:</p>
+<pre><code>
+LOOP:
+
+    LDA VALOR
+
+    JNZ LOOP
+
+</code></pre>
+<ul>
+<li>Rótulos devem começar com letra e podem conter letras, números e underscore</li>
+<li>São automaticamente convertidos para maiúsculas pelo montador</li>
+<li>Podem ser usados como operandos em instruções de salto e acesso à memória</li>
+<li>É possível usar <code>ROTULO+deslocamento</code> para acessar bytes seguintes ao rótulo. O deslocamento aceito atualmente vai de 1 a 8. Por exemplo, se <code>PALAVRA: DW 0x1234</code>, então <code>PALAVRA</code> aponta para o byte baixo (<code>0x34</code>) e <code>PALAVRA+1</code> aponta para o byte alto (<code>0x12</code>).</li>
+</ul>
+<hr>
+<p>Na versão 1.1, o montador informa linha, categoria e explicação para operandos inválidos, parâmetros indevidos, valores fora da faixa, rótulos duplicados, strings inválidas e regiões sobrepostas. Sobreposições incluem o endereço e a linha anterior. Clique no erro para navegar ao fonte. Montagens inválidas não carregam código parcial.</p>
+<p>Faixas: DB e imediato de 8 bits, -128–255; DW e LDS/LDX imediato, -32768–65535; endereços/ORG/END, 0–65535; portas IN/OUT, 0–255; DS, 0–65536 desde que caiba na memória; rótulo+deslocamento, 1–8; deslocamento indexado, −128–127. Valores fora da faixa são rejeitados, sem truncamento silencioso. Não misture prefixo e sufixo: use <code>0x0200</code> ou <code>0200h</code>, nunca <code>0x0200h</code>.</p>
+<p>HLT é uma instrução sem operando de um byte.</p>
+<h2>9. Exemplos de Programas</h2>
+<h3>9.0. Percorrendo um vetor com IDX</h3>
+<pre><code>
+ORG 0
+
+    LDX #VETOR
+
+    LDA #3
+
+    STA RESTANTES
+
+LOOP:
+
+    LDA %0
+
+    OUT 0
+
+    INX
+
+    LDA RESTANTES
+
+    SUB #1
+
+    STA RESTANTES
+
+    JNZ LOOP
+
+    HLT
+
+RESTANTES: DB 0
+
+VETOR: DB 10, 20, 30
+
+END 0
+
+</code></pre>
+<p>Saída: 10, 20, 30. INX/DCX preservam flags, permitindo avançar IDX entre uma operação que define flags e um salto condicional.</p>
+<h3>9.1. Eco Simples</h3>
+<p>Programa que aguarda entrada do usuário e ecoa o valor:</p>
+<pre><code>
+; Programa de Eco
+
+ORG 0
+
+LOOP:
+
+    IN 1          ; Lê status
+
+    OR #0         ; Verifica o valor lido
+
+    JZ LOOP       ; Aguarda dado eqto for 0 
+
+    IN 0          ; Lê valor
+
+    OUT 0         ; Exibe valor
+
+    HLT
+
+END
+
+</code></pre>
+<h3>9.2. Contador de 0 a 9</h3>
+<p>Conta de 0 a 9 e para:</p>
+<pre><code>
+; Contador
+
+ORG 0
+
+LOOP:
+
+    LDA CONT      ; Carrega o valor do contador
+
+    OUT 0         ; Mostra valor
+
+    ADD #1        ; Incrementa 
+
+    STA CONT      ; Armazena o novo valor
+
+    SUB #10       ; Compara com 10
+
+    JNZ LOOP      ; Continua se != 10
+
+    HLT
+
+END
+
+CONT:   DB 0;
+
+</code></pre>
+<h3>9.3. Sub-rotina com Pilha</h3>
+<p>Demonstra passagem de parâmetro pela pilha. O programa principal empilha o</p>
+<p>parâmetro antes de chamar a sub-rotina. Como <code>JSR</code> também empilha o endereço de</p>
+<p>retorno, a sub-rotina primeiro salva esse endereço em uma variável <code>DW</code>, depois</p>
+<p>retira o parâmetro, calcula o resultado e restaura o endereço de retorno para</p>
+<p>que <code>RET</code> funcione corretamente.</p>
+<pre><code>
+; Passagem de parâmetro pela pilha
+
+; Resultado retornado no acumulador
+
+
+
+ORG 0
+
+    LDA #42          ; Parâmetro da sub-rotina
+
+    PUSH             ; Empilha o parâmetro
+
+    JSR DOBRO        ; JSR empilha o endereço de retorno
+
+    OUT 0            ; Mostra o resultado: 84
+
+    HLT
+
+
+
+DOBRO:
+
+    ; Ao entrar na sub-rotina, o topo da pilha contém
+
+    ; o endereço de retorno colocado por JSR.
+
+    ; Abaixo dele está o parâmetro empilhado pelo programa principal.
+
+
+
+    POP              ; Byte baixo do endereço de retorno
+
+    STA RET
+
+    POP              ; Byte alto do endereço de retorno
+
+    STA RET+1
+
+    POP              ; Recupera o parâmetro
+
+    STA PARAM
+
+    ; Calcula PARAM * 2
+
+    LDA PARAM
+
+    ADD PARAM
+
+    STA RESULT
+
+
+
+    ; Restaura o endereço de retorno.
+
+    ; RET desempilha primeiro o byte baixo e depois o byte alto.
+
+    ; Como PUSH decrementa SP antes de empilhar, empilhamos primeiro o byte alto.
+
+    LDA RET+1
+
+    PUSH
+
+    LDA RET
+
+    PUSH
+
+    LDA RESULT       ; Retorna o resultado no acumulador
+
+    RET
+
+
+
+RET:    DW 0         ; Endereço de retorno salvo pela sub-rotina
+
+PARAM:  DB 0         ; 
+
+RESULT: DB 0
+
+
+
+END 0
+
+</code></pre>
+<hr>
+<h3>9.4. Display Gráfico Virtual</h3>
+<p>Configura a memória de vídeo em <code>0x4000</code>, limpa a tela, desenha um retângulo preenchido, uma reta e um círculo:</p>
+<pre><code>
+ORG 0
+
+
+
+MAIN:
+
+    LDA #20
+
+    TRAP VIDEO_CONFIG
+
+    OR #0
+
+    JNZ ERRO
+
+    LDA #21
+
+    TRAP LIMPAR
+
+    LDA #24
+
+    TRAP RETANGULO
+
+    LDA #23
+
+    TRAP RETA
+
+    LDA #25
+
+    TRAP CIRCULO
+
+    HLT
+
+ERRO:
+
+    HLT
+
+
+
+VIDEO_CONFIG:
+
+    DW VIDEO_BASE
+
+LIMPAR:
+
+    DB 3              ; azul
+
+RETANGULO:
+
+    DB 48, 16, 32, 32, 224, 1
+
+RETA:
+
+    DB 0, 63, 127, 0, 28
+
+CIRCULO:
+
+    DB 64, 32, 18, 252, 0
+
+
+
+VIDEO_BASE EQU 16384 ; 0x4000
+
+
+
+END MAIN
+
+</code></pre>
+<hr>
+<h2>10. Resolução de Problemas Comuns</h2>
+<h3>Erro: "Instrução Inválida"</h3>
+<ul>
+<li>Verifique se o mnemônico está escrito corretamente. Lembre-se que o montador não diferencia maiúsculas de minúsculas.</li>
+</ul>
+<h3>Erro: "Rótulo Não Definido"</h3>
+<ul>
+<li>Certifique-se de que o rótulo usado na instrução foi definido em algum lugar do código com dois pontos (:).</li>
+</ul>
+<h3>Programa não executa após compilar</h3>
+<ul>
+<li>Verifique se você clicou em Compilar antes de tentar executar. A luz verde de status deve mostrar "Carregado" na mensagem.</li>
+</ul>
+<h3>Breakpoint não funciona</h3>
+<ul>
+<li>Breakpoints só funcionam em linhas com instruções executáveis. Linhas vazias, comentários e diretivas não podem ter breakpoints.</li>
+</ul>
+<h3>Memória não atualiza durante execução</h3>
+<ul>
+<li>No modo Turbo, a interface não atualiza a cada instrução para manter velocidade máxima. Use modo Executar ou Passo para ver mudanças em tempo real.</li>
+</ul>
+<h3>IN não lê o valor digitado</h3>
+<ul>
+<li>Lembre-se de pressionar ENTER após digitar o valor hexadecimal. O LED verde deve acender indicando que o dado está pronto.</li>
+</ul>
+<h3>Display gráfico não mostra desenho</h3>
+<ul>
+<li>Verifique se o programa executou serviço 20 de TRAP antes das demais TRAPs gráficas.</li>
+<li>Após serviço 20 de TRAP, use <code>OR #0</code> ou <code>SUB #0</code> antes de <code>JZ/JNZ</code> para testar corretamente o valor retornado em AC.</li>
+<li>A base da memória de vídeo deve ser múltiplo de 256. Um valor recomendado é <code>0x4000</code> (<code>16384</code>).</li>
+<li>Use <code>VIDEO_BASE EQU 16384</code> sem dois pontos para definir a constante.</li>
+<li>Clique no botão <strong>Video</strong> se a janela não estiver visível.</li>
+</ul>
+<hr>
+<h2>11. Dicas e Boas Práticas</h2>
+<ul>
+<li><strong>Use comentários generosamente:</strong> Documente o propósito de cada seção do código com linhas iniciadas por ponto e vírgula (;).</li>
+<li><strong>Organize com rótulos:</strong> Use nomes descritivos para rótulos (LOOP, INICIO, FIM, CALCULAR, etc.) para tornar o código mais legível.</li>
+<li><strong>Teste incrementalmente:</strong> Compile e teste pequenas partes do programa antes de adicionar mais funcionalidades.</li>
+<li><strong>Use breakpoints estrategicamente:</strong> Coloque *breakpoints* em pontos críticos (início de laços, chamadas de sub-rotinas, decisões) para facilitar depuração.</li>
+<li><strong>Monitore os flags:</strong> Observe as *flags* <code>N</code>, <code>Z</code> e <code>C</code> durante execução para entender como as operações afetam o estado do processador.</li>
+<li><strong>Sempre termine com HLT:</strong> Garanta que todo caminho de execução termine com <code>HLT</code> para evitar comportamento imprevisível.</li>
+<li><strong>Salve seu trabalho frequentemente:</strong> Use o botão <code>💾 Salvar Como...</code> regularmente para não perder progresso.</li>
+<li><strong>Verifique a aba Memória:</strong> Durante depuração, use o botão <code>PC</code> para navegar rapidamente até a instrução atual na visualização de memória.</li>
+</ul>
+<hr>
+<h2>12. Conclusão</h2>
+<p>O SimuS é uma ferramenta completa para aprendizado de arquitetura de computadores e programação em linguagem de montagem. Através de sua interface intuitiva e recursos avançados de depuração, estudantes podem experimentar conceitos fundamentais como:</p>
+<ul>
+<li>Ciclo de busca-decodificação-execução</li>
+<li>Funcionamento de registradores e flags</li>
+<li>Organização da memória</li>
+<li>Pilha e chamadas de sub-rotinas</li>
+<li>Entrada e saída de dados</li>
+<li>Diferentes modos de endereçamento</li>
+</ul>
+<p>Este manual cobre os aspectos essenciais do simulador. Para questões adicionais ou suporte técnico, consulte a documentação do processador Sapiens ou entre em contato com o desenvolvedor.</p>
+<p><strong>Bons estudos e boa programação!</strong></p></main></html>

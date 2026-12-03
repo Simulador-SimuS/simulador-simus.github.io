@@ -1,0 +1,180 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sapiens 2.0 — Manual</title><style>body{font:16px/1.6 system-ui;max-width:1000px;margin:40px auto;padding:0 20px;color:#172033}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td{border:1px solid #ccd3de;padding:7px}tr:first-child{background:#eef2f8;font-weight:bold}pre{background:#eef2f8;padding:16px;overflow:auto}code{font-family:Consolas,monospace}a{color:#1756ad}</style><main><h1>Sapiens 2.0 — Manual de Arquitetura</h1>
+<p>Implementado em <a href="../apps/simus-web-v2.0.html">SimuS-Web 2.0</a>. Manual de utilização: <a href="manual_simus_v2.0.html">SimuS 2.0</a>. ADX não é implementada.</p>
+<h2>1. Modos e largura dos operandos</h2>
+<p>O byte de instrução mantém seis bits de identificador e dois de modo: <code>byte = (identificador &lt;&lt; 2) | modo</code>.</p>
+<table><tbody>
+<tr><td>Bits</td><td>Modo</td><td>Sintaxe</td><td>Bytes totais</td></tr>
+<tr><td>00</td><td>Direto</td><td>LDA 0x2000</td><td>3</td></tr>
+<tr><td>01</td><td>Indireto</td><td>LDA @0x2000</td><td>3</td></tr>
+<tr><td>10</td><td>Imediato único</td><td>LDA #10; LDS #1000; LDX #1000</td><td>2 para AC; 3 para SP/IDX</td></tr>
+<tr><td>11</td><td>Indexado</td><td>LDA %0; LDA %-2</td><td>2</td></tr>
+</tbody></table>
+<p>IDX é um registrador de 16 bits, inicialmente 0000. Endereço efetivo indexado: <code>(IDX + signExtend8(d)) &amp; 0xFFFF</code>. O deslocamento ocupa sempre um byte e deve estar em −128…127. <code>%0</code> é obrigatório sem deslocamento; <code>%</code> isolado é erro. Não há leitura de ponteiro no indexado. O cálculo do endereço preserva IDX e flags.</p>
+<p>Direto/indireto contêm endereço de 16 bits; indireto lê um ponteiro de 16 bits. Endereços, ponteiros, dados e imediatos de 16 bits usam little-endian. LDA/STA e operações de AC usam dados de 8 bits; LDS/STS/LDX/STX usam 16 bits. Acesso de palavra em FFFF usa 0000 para o byte alto.</p>
+<p>Imediatos normais: AC aceita −128…255; SP/IDX aceitam −32768…65535. O montador rejeita valores fora da faixa sem truncar. Valores negativos são codificados em complemento de dois. A CPU deve deduzir a largura pelo identificador da instrução, assim como o montador.</p>
+<h2>2. Instruções e opcodes escolhidos</h2>
+<p>Os identificadores preservam o mapa de instruções da versão anterior. Os quatro identificadores estavam livres. Nas colunas de modo, os bytes estão em hexadecimal; o identificador é decimal.</p>
+<table><tbody>
+<tr><td>Instrução</td><td>Identificador</td><td>Direto / sem operando</td><td>Indireto</td><td>Imediato</td><td>Indexado</td></tr>
+<tr><td>STX</td><td>6</td><td>18</td><td>19</td><td>—</td><td>1B</td></tr>
+<tr><td>LDX</td><td>10</td><td>28</td><td>29</td><td>2A</td><td>2B</td></tr>
+<tr><td>INX</td><td>58</td><td>E8</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>DCX</td><td>59</td><td>EC</td><td>—</td><td>—</td><td>—</td></tr>
+</tbody></table>
+<p>STX acompanha STA/STS, LDX acompanha LDA/LDS e INX/DCX formam um par junto de PUSH/POP. Nenhuma instrução existente precisa ser renumerada. Combinações indicadas por traço são reservadas e rejeitadas pelo montador.</p>
+<table><tbody>
+<tr><td>Instrução</td><td>Operação</td><td>Bytes</td><td>Flags</td></tr>
+<tr><td>LDX</td><td>Carrega IDX com imediato ou palavra de memória</td><td>3 direto/indireto/imediato; 2 indexado</td><td>Atualiza N pelo bit 15 e Z pelos 16 bits; preserva C</td></tr>
+<tr><td>STX</td><td>Grava IDX em memória como palavra</td><td>3 direto/indireto; 2 indexado</td><td>Preserva N/Z/C</td></tr>
+<tr><td>INX</td><td>IDX = (IDX + 1) mod 65536</td><td>1</td><td>Preserva N/Z/C</td></tr>
+<tr><td>DCX</td><td>IDX = (IDX − 1) mod 65536</td><td>1</td><td>Preserva N/Z/C</td></tr>
+</tbody></table>
+<p>LDX %0 calcula o endereço usando IDX anterior, lê ambos os bytes e só depois substitui IDX. STX %0 grava o valor anterior de IDX no endereço calculado.</p>
+<h2>3. Formatos e validação</h2>
+<p>São aceitas as bases já existentes, decimal, hexadecimal (0x ou H) e binário (0b ou B), também para indexado. O sinal negativo deve ser explícito; não reinterpretar valores positivos como negativos. Hexadecimal com sufixo deve começar por dígito; não misturar prefixo e sufixo.</p>
+<table><tbody>
+<tr><td>Fonte</td><td>Valor</td><td>Byte do deslocamento</td></tr>
+<tr><td>%0</td><td>0</td><td>00</td></tr>
+<tr><td>%15, %0x0F, %0FH, %0b1111, %1111B</td><td>+15</td><td>0F</td></tr>
+<tr><td>%-15, %-0x0F, %-0FH, %-0b1111, %-1111B</td><td>−15</td><td>F1</td></tr>
+<tr><td>%127</td><td>+127</td><td>7F</td></tr>
+<tr><td>%-128, %-0x80</td><td>−128</td><td>80</td></tr>
+<tr><td>%0x80, %0xFF, %128, %-129</td><td>Fora da faixa</td><td>Erro</td></tr>
+</tbody></table>
+<p>Constantes e símbolos devem ser resolvidos antes de validar a faixa. <code>%ROTULO</code> representa o valor numérico do deslocamento, não um endereço absoluto nem uma diferença automática em relação a IDX. O limite existente de ROTULO+n é independente desta indexação e permanece na faixa 1–8.</p>
+<h3>3.1. Extração dos bytes do endereço: HI e LO</h3>
+<p><code>HI(ROTULO)</code> extrai o byte alto do endereço de um rótulo: <code>(endereço &gt;&gt; 8) &amp; 0xFF</code>. <code>LO(ROTULO)</code> extrai o byte baixo: <code>endereço &amp; 0xFF</code>. A sintaxe adotada é HI/LO; LOW/HIGH não são aliases previstos.</p>
+<p>O argumento deve ser um único rótulo que identifica uma posição de memória, definido com ou sem dois pontos conforme a sintaxe aceita pelo montador. Constantes definidas por EQU não são aceitas, inclusive na forma <code>NOME: EQU valor</code> e mesmo quando seu valor é um endereço ou referencia um rótulo. Literais numéricos, expressões como VETOR+1 e chamadas aninhadas também não são argumentos válidos desta sintaxe.</p>
+<pre><code>
+ORG 0x1234
+
+VETOR: DS 10
+
+
+
+ORG 0x2000
+
+    LDA #LO(VETOR)     ; AC = 0x34
+
+    LDA #HI(VETOR)     ; AC = 0x12
+
+    LDX #VETOR         ; IDX = 0x1234
+
+    HLT
+
+END 0x2000
+
+</code></pre>
+<p>HI/LO retornam valores numéricos de 8 bits e podem ser usados como imediatos e em DB/DW, sujeitos às faixas da instrução ou diretiva. Por exemplo, <code>DB LO(VETOR), HI(VETOR)</code> gera os mesmos dois bytes little-endian que <code>DW VETOR</code>. A avaliação ocorre após resolver o endereço final do rótulo; referências a rótulos definidos adiante são permitidas. Nomes de operadores e rótulos seguem a convenção do montador de não distinguir maiúsculas e minúsculas.</p>
+<p><code>LDA #VETOR</code> continua usando o endereço completo como valor imediato: é aceito se couber em 8 bits e rejeitado se ultrapassar 255. Não há seleção implícita nem truncamento de uma parte do endereço. Para VETOR em 0x1234, a mensagem deve orientar:</p>
+<pre><code>
+O endereço de VETOR (0x1234) não cabe no imediato de LDA.
+
+Use LO(VETOR), HI(VETOR) ou LDX #VETOR.
+
+</code></pre>
+<p>Exemplos de rejeição:</p>
+<pre><code>
+BASE EQU 0x1234
+
+    LDA #LO(BASE)      ; erro: BASE é constante EQU, não rótulo
+
+    LDA #HI(0x1234)    ; erro: argumento numérico, não rótulo
+
+    LDA #LO(VETOR+1)   ; erro: expressão, não um único rótulo
+
+</code></pre>
+<p>O montador deve manter a distinção entre rótulos de memória e constantes EQU na tabela de símbolos. Erros devem distinguir argumento inválido, símbolo não definido e constante EQU usada onde se exige rótulo. HI/LO são recursos do montador e não exigem opcodes novos.</p>
+<h2>4. Modos permitidos</h2>
+<table><tbody>
+<tr><td>Instruções</td><td>Direto</td><td>Indireto</td><td>Imediato</td><td>Indexado</td></tr>
+<tr><td>LDA, ADD, ADC, SUB, SBC, AND, OR, XOR</td><td>Sim</td><td>Sim</td><td>8 bits</td><td>Sim</td></tr>
+<tr><td>LDS, LDX</td><td>Sim</td><td>Sim</td><td>16 bits</td><td>Sim</td></tr>
+<tr><td>STA, STS, STX</td><td>Sim</td><td>Sim</td><td>Não</td><td>Sim</td></tr>
+<tr><td>JMP, JN, JP, JZ, JNZ, JC, JNC, JSR, TRAP</td><td>Sim</td><td>Sim</td><td>Não</td><td>Sim, implementado</td></tr>
+<tr><td>SHL, SHR, SRA</td><td>Não</td><td>Não</td><td>Quantidade 0…8</td><td>Não</td></tr>
+</tbody></table>
+<p>Instruções sem operando mantêm um byte e modo canônico 00. IN/OUT mantêm porta de um byte e modo canônico 00; não aceitam prefixos de endereçamento. SHL/SHR/SRA continuam em modo 10 com um byte de quantidade.</p>
+<p>Para saltos indexados, usa-se o endereço calculado como destino, sem ler memória nessa posição. Para TRAP, ele é o início do bloco de parâmetros.  JSR salva o PC após consumir o deslocamento. O cálculo do endereço preserva flags; a execução de cada instrução segue suas regras próprias.</p>
+<h2>5. Mapa dos identificadores</h2>
+<p>Identificadores de seis bits em decimal, separados dos bytes completos:</p>
+<table><tbody>
+<tr><td>ID</td><td>Instrução</td><td>ID</td><td>Instrução</td></tr>
+<tr><td>0</td><td>NOP</td><td>32</td><td>JMP</td></tr>
+<tr><td>4</td><td>STA</td><td>36</td><td>JN</td></tr>
+<tr><td>5</td><td>STS</td><td>37</td><td>JP</td></tr>
+<tr><td>6</td><td>STX</td><td>40</td><td>JZ</td></tr>
+<tr><td>8</td><td>LDA</td><td>41</td><td>JNZ</td></tr>
+<tr><td>9</td><td>LDS</td><td>44</td><td>JC</td></tr>
+<tr><td>10</td><td>LDX</td><td>45</td><td>JNC</td></tr>
+<tr><td>11</td><td></td><td>48</td><td>IN</td></tr>
+<tr><td>12</td><td>ADD</td><td>49</td><td>OUT</td></tr>
+<tr><td>13</td><td>ADC</td><td>52</td><td>JSR</td></tr>
+<tr><td>14</td><td>SUB</td><td>54</td><td>RET</td></tr>
+<tr><td>15</td><td>SBC</td><td>56</td><td>PUSH</td></tr>
+<tr><td>16</td><td>OR</td><td>57</td><td>POP</td></tr>
+<tr><td>17</td><td>XOR</td><td>58</td><td>INX</td></tr>
+<tr><td>20</td><td>AND</td><td>59</td><td>DCX</td></tr>
+<tr><td>24</td><td>NOT</td><td>60</td><td>TRAP</td></tr>
+<tr><td>28</td><td>SHL</td><td>63</td><td>HLT</td></tr>
+<tr><td>29</td><td>SHR</td><td></td><td></td></tr>
+<tr><td>30</td><td>SRA</td><td></td><td></td></tr>
+</tbody></table>
+<p>Continuam livres: 1, 2, 3, 7, 18, 19, 21, 22, 23, 25, 26, 27, 31, 33, 34, 35, 38, 39, 42, 43, 46, 47, 50, 51, 53, 55, 61 e 62.</p>
+<h2>6. Exemplos de codificação</h2>
+<table><tbody>
+<tr><td>Fonte</td><td>Bytes hexadecimais</td></tr>
+<tr><td>LDA #0x12</td><td>22 12</td></tr>
+<tr><td>LDS #0x1234</td><td>26 34 12</td></tr>
+<tr><td>LDX #0x1234</td><td>2A 34 12</td></tr>
+<tr><td>LDX 0x2000</td><td>28 00 20</td></tr>
+<tr><td>LDX @0x2000</td><td>29 00 20</td></tr>
+<tr><td>LDX %0</td><td>2B 00</td></tr>
+<tr><td>STX 0x2000</td><td>18 00 20</td></tr>
+<tr><td>STX %-2</td><td>1B FE</td></tr>
+<tr><td>LDA %0</td><td>23 00</td></tr>
+<tr><td>STA %1</td><td>13 01</td></tr>
+<tr><td>INX</td><td>E8</td></tr>
+<tr><td>DCX</td><td>EC</td></tr>
+<tr><td>JMP %0</td><td>83 00</td></tr>
+</tbody></table>
+<h2>7. Exemplo sem MOV ou instrução de comparação</h2>
+<pre><code>
+ORG 0
+
+    LDX #VETOR
+
+    LDA #3
+
+    STA RESTANTES
+
+LOOP:
+
+    LDA %0
+
+    OUT 0
+
+    INX
+
+    LDA RESTANTES
+
+    SUB #1
+
+    STA RESTANTES
+
+    JNZ LOOP
+
+    HLT
+
+RESTANTES: DB 0
+
+VETOR: DB 10, 20, 30
+
+END 0
+
+</code></pre>
+<p>Saída prevista: 10, 20, 30. SUB produz a condição de término, como nos exemplos atuais.Transferências entre IDX e SP podem passar por uma variável DW com STX/LDS ou STS/LDX. Não se adiciona MOV nem comparação própria. Este exemplo executa no SimuS-Web 2.0.</p>
+<h2>8. Compatibilidade, reset e contadores</h2>
+<p>IDX inicia em 0000 e é restaurado por reset e compilação. INX/DCX são circulares e preservam N/Z/C; LDS/LDX atualizam N pelo bit 15 e Z pelo valor de 16 bits, preservando C. ADX está excluída.</p>
+<p>LDS imediato muda de 27h para 26h; 27h passa a ser LDS indexado. Os exemplos existentes são fontes Assembly e compilam normalmente na 2.0. A coleção ExemplosOk foi validada na nova arquitetura.</p>
+<p>LDX/STX transferem dois bytes de dados. Indexado busca um byte de deslocamento sem ler ponteiro. INX/DCX buscam apenas o opcode. Cada byte de código ou dado conta um acesso, mantendo as regras da versão 1.2.</p></main></html>
