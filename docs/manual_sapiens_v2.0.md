@@ -154,7 +154,7 @@ Continuam livres: 1, 2, 3, 7, 18, 19, 21, 22, 23, 25, 26, 27, 31, 33, 34, 35, 38
 | DCX | EC |
 | JMP %0 | 83 00 |
 
-## 7. Exemplo sem MOV ou instrução de comparação
+## 7. Exemplo
 
 ```asm
 ORG 0
@@ -175,7 +175,7 @@ VETOR: DB 10, 20, 30
 END 0
 ```
 
-Saída prevista: 10, 20, 30. SUB produz a condição de término, como nos exemplos atuais.Transferências entre IDX e SP podem passar por uma variável DW com STX/LDS ou STS/LDX. Não se adiciona MOV nem comparação própria. Este exemplo executa no SimuS-Web 2.0.
+Saída prevista: 10, 20, 30. SUB produz a condição de término, como nos exemplos atuais.Transferências entre IDX e SP podem passar por uma variável DW com STX/LDS ou STS/LDX. Este exemplo executa no SimuS-Web 2.0.
 
 
 ## 8. Compatibilidade, reset e contadores
