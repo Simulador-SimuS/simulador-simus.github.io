@@ -84,7 +84,7 @@
        text-anchor="middle"
        font-size="18px"
        fill="#243447"
-       id="text3">Caminho de dados conceitual · operações de dados e cálculo de endereços separados</text>
+       id="text3">Azul: blocos de 8 bits · laranja: blocos de 16 bits · cinza: controle e flags</text>
     <rect
        x="35"
        y="110"
@@ -96,9 +96,9 @@
        stroke-dasharray="8 6"
        id="rect3" />
     <rect
-       x="95"
+       x="90"
        y="160"
-       width="175"
+       width="160"
        height="80"
        rx="8"
        fill="#dcecff"
@@ -106,47 +106,47 @@
        stroke-width="2"
        id="rect4" />
     <text
-       x="182.5"
+       x="170"
        y="188"
        text-anchor="middle"
        font-size="20"
        fill="#243447"
        id="text4">AC</text>
     <text
-       x="182.5"
+       x="170"
        y="213"
        text-anchor="middle"
        font-size="15px"
        fill="#243447"
        id="text5">8 bits</text>
     <rect
-       x="330"
+       x="285"
        y="160"
-       width="175"
+       width="160"
        height="80"
        rx="8"
-       fill="#c8f0e6"
+       fill="#ffdfb8"
        stroke="#32465a"
        stroke-width="2"
        id="rect5" />
     <text
-       x="417.5"
+       x="365"
        y="188"
        text-anchor="middle"
        font-size="20"
        fill="#243447"
        id="text6">IDX</text>
     <text
-       x="417.5"
+       x="365"
        y="213"
        text-anchor="middle"
-       font-size="15"
+       font-size="14"
        fill="#243447"
        id="text7">16 bits · reset: 0000</text>
     <rect
-       x="565"
+       x="480"
        y="160"
-       width="175"
+       width="160"
        height="80"
        rx="8"
        fill="#ffdfb8"
@@ -154,23 +154,23 @@
        stroke-width="2"
        id="rect7" />
     <text
-       x="652.5"
+       x="560"
        y="188"
        text-anchor="middle"
        font-size="20"
        fill="#243447"
-       id="text8">PC / SP</text>
+       id="text8">PC</text>
     <text
-       x="652.5"
+       x="560"
        y="213"
        text-anchor="middle"
        font-size="15"
        fill="#243447"
-       id="text9">16 bits cada</text>
+       id="text9">16 bits</text>
     <rect
-       x="800"
+       x="870"
        y="160"
-       width="210"
+       width="160"
        height="80"
        rx="8"
        fill="#ffdfb8"
@@ -178,14 +178,14 @@
        stroke-width="2"
        id="rect9" />
     <text
-       x="905"
+       x="950"
        y="188"
        text-anchor="middle"
        font-size="20"
        fill="#243447"
        id="text10">TEMP</text>
     <text
-       x="905"
+       x="950"
        y="213"
        text-anchor="middle"
        font-size="15"
@@ -199,13 +199,13 @@
        id="path11" />
     <text
        x="640"
-       y="322"
+       y="138"
        text-anchor="middle"
-       font-size="18"
+       font-size="16"
        fill="#243447"
        id="text12">TRANSFERÊNCIAS INTERNAS · bytes de 8 bits / palavras de 16 bits¹</text>
     <path
-       d="M 182 240 V 340"
+       d="M 170 240 V 340"
        fill="none"
        stroke="#32465a"
        stroke-width="2.5"
@@ -213,13 +213,13 @@
        marker-start="url(#a)"
        id="path12" />
     <circle
-       cx="182"
+       cx="170"
        cy="340"
        r="4"
        fill="#32465a"
        id="circle12" />
     <path
-       d="M 417 240 V 340"
+       d="M 365 240 V 340"
        fill="none"
        stroke="#32465a"
        stroke-width="2.5"
@@ -227,13 +227,13 @@
        marker-start="url(#a)"
        id="path13" />
     <circle
-       cx="417"
+       cx="365"
        cy="340"
        r="4"
        fill="#32465a"
        id="circle13" />
     <path
-       d="M 652 240 V 340"
+       d="M 560 240 V 340"
        fill="none"
        stroke="#32465a"
        stroke-width="2.5"
@@ -241,13 +241,13 @@
        marker-start="url(#a)"
        id="path14" />
     <circle
-       cx="652"
+       cx="560"
        cy="340"
        r="4"
        fill="#32465a"
        id="circle14" />
     <path
-       d="M 905 240 V 340"
+       d="M 950 240 V 340"
        fill="none"
        stroke="#32465a"
        stroke-width="2.5"
@@ -255,13 +255,13 @@
        marker-start="url(#a)"
        id="path15" />
     <circle
-       cx="905"
+       cx="950"
        cy="340"
        r="4"
        fill="#32465a"
        id="circle15" />
     <path
-       d="M 1047.8478,340.28967 V 195.38723 h 20.8237"
+       d="M 1048 340 V 200 H 1065"
        fill="none"
        stroke="#32465a"
        stroke-width="1.98214"
@@ -275,9 +275,9 @@
        fill="#243447"
        id="text17">16</text>
     <rect
-       x="1070"
+       x="1065"
        y="160"
-       width="160"
+       width="165"
        height="80"
        rx="8"
        fill="#ffdfb8"
@@ -285,14 +285,14 @@
        stroke-width="2"
        id="rect17" />
     <text
-       x="1150"
+       x="1147.5"
        y="188"
        text-anchor="middle"
        font-size="20px"
        fill="#243447"
        id="text18">REM</text>
     <text
-       x="1150"
+       x="1147.5"
        y="213"
        text-anchor="middle"
        font-size="15px"
@@ -318,7 +318,7 @@
        width="229.78082"
        height="801.03082"
        rx="7.9923768"
-       fill="#fffbd1"
+       fill="#dcecff"
        stroke="#32465a"
        stroke-width="2.21917"
        id="rect20" />
@@ -485,7 +485,7 @@
        width="220"
        height="80"
        rx="8"
-       fill="#dcecff"
+       fill="#edf0f4"
        stroke="#32465a"
        stroke-width="2"
        id="rect39" />
@@ -556,7 +556,7 @@
        width="440"
        height="80"
        rx="8"
-       fill="#dcf4df"
+       fill="#edf0f4"
        stroke="#32465a"
        stroke-width="2"
        id="rect44" />
@@ -639,22 +639,16 @@
        text-anchor="middle"
        font-size="16"
        fill="#15816c"
-       id="text53">² Atualização conforme a instrução. REM, RDM, TEMP e somador são blocos conceituais; controle e E/S simplificados.</text>
+       id="text53">² Flags conforme a instrução. Lógica auxiliar de incremento e cálculo de endereços omitida; controle e E/S simplificados.</text>
   </g>
 
-<g id="calculo-endereco-idx" font-family="Segoe UI,Arial,sans-serif">
- <rect x="775" y="420" width="240" height="125" rx="8" fill="#c8f0e6" stroke="#15816c" stroke-width="2"/>
- <text x="895" y="449" text-anchor="middle" font-size="18" fill="#243447">ENDEREÇO · 16 bits</text>
- <text x="895" y="477" text-anchor="middle" font-size="16" fill="#243447">IDX + operando16</text>
- <text x="895" y="504" text-anchor="middle" font-size="15" fill="#243447">operando: 2 bytes LE</text>
- <text x="895" y="528" text-anchor="middle" font-size="14" fill="#243447">soma módulo 65536</text>
- <path d="M 470 240 V 277 H 795 V 420" fill="none" stroke="#15816c" stroke-width="2.5" marker-end="url(#g)"/>
- <text x="630" y="269" text-anchor="middle" font-size="14" fill="#15816c">IDX · 16 bits</text>
- <path d="M 895 340 V 420" fill="none" stroke="#15816c" stroke-width="2.5" marker-end="url(#g)"/>
- <circle cx="895" cy="340" r="4" fill="#15816c"/>
- <text x="955" y="382" text-anchor="middle" font-size="14" fill="#15816c">16 bits (2 bytes)</text>
- <path d="M 1015 475 H 1030 V 260 H 1150 V 240" fill="none" stroke="#15816c" stroke-width="2.5" marker-end="url(#g)"/>
- <text x="1138" y="286" text-anchor="middle" font-size="14" fill="#15816c">EA → REM</text>
+
+<g id="registrador-sp" font-family="Segoe UI,Arial,sans-serif">
+<rect x="675" y="160" width="160" height="80" rx="8" fill="#ffdfb8" stroke="#32465a" stroke-width="2"/>
+<text x="755" y="188" text-anchor="middle" font-size="20" fill="#243447">SP</text>
+<text x="755" y="213" text-anchor="middle" font-size="15" fill="#243447">16 bits</text>
+<path d="M 755 240 V 340" fill="none" stroke="#32465a" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<circle cx="755" cy="340" r="4" fill="#32465a"/>
 </g>
   <metadata
      id="metadata53">
