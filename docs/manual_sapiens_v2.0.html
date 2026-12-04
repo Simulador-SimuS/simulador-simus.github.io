@@ -138,7 +138,7 @@ BASE EQU 0x1234
 <tr><td>DCX</td><td>EC</td></tr>
 <tr><td>JMP %0</td><td>83 00</td></tr>
 </tbody></table>
-<h2>7. Exemplo sem MOV ou instrução de comparação</h2>
+<h2>7. Exemplo</h2>
 <pre><code>
 ORG 0
 
@@ -173,7 +173,7 @@ VETOR: DB 10, 20, 30
 END 0
 
 </code></pre>
-<p>Saída prevista: 10, 20, 30. SUB produz a condição de término, como nos exemplos atuais.Transferências entre IDX e SP podem passar por uma variável DW com STX/LDS ou STS/LDX. Não se adiciona MOV nem comparação própria. Este exemplo executa no SimuS-Web 2.0.</p>
+<p>Saída prevista: 10, 20, 30. SUB produz a condição de término, como nos exemplos atuais.Transferências entre IDX e SP podem passar por uma variável DW com STX/LDS ou STS/LDX. Este exemplo executa no SimuS-Web 2.0.</p>
 <h2>8. Compatibilidade, reset e contadores</h2>
 <p>IDX inicia em 0000 e é restaurado por reset e compilação. INX/DCX são circulares e preservam N/Z/C; LDS/LDX atualizam N pelo bit 15 e Z pelo valor de 16 bits, preservando C. ADX está excluída.</p>
 <p>LDS imediato muda de 27h para 26h; 27h passa a ser LDS indexado. Os exemplos existentes são fontes Assembly e compilam normalmente na 2.0. A coleção ExemplosOk foi validada na nova arquitetura.</p>
