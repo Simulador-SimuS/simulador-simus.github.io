@@ -11,9 +11,9 @@ O byte de instrução mantém seis bits de identificador e dois de modo: `byte =
 | 00 | Direto | LDA 0x2000 | 3 |
 | 01 | Indireto | LDA @0x2000 | 3 |
 | 10 | Imediato único | LDA #10; LDS #1000; LDX #1000 | 2 para AC; 3 para SP/IDX |
-| 11 | Indexado | LDA %0; LDA %-2 | 2 |
+| 11 | Indexado | LDA %VETOR; LDA %-2 | 3 |
 
-IDX é um registrador de 16 bits, inicialmente 0000. Endereço efetivo indexado: `(IDX + signExtend8(d)) & 0xFFFF`. O deslocamento ocupa sempre um byte e deve estar em −128…127. `%0` é obrigatório sem deslocamento; `%` isolado é erro. Não há leitura de ponteiro no indexado. O cálculo do endereço preserva IDX e flags.
+IDX é um registrador de 16 bits, inicialmente 0000. Endereço efetivo indexado: `(IDX + operando16) & 0xFFFF`. O operando ocupa dois bytes em little-endian; são aceitos valores de −32768 a 65535, com negativos em complemento de dois. `%0` é obrigatório sem deslocamento; `%` isolado é erro. Não há leitura de ponteiro no indexado. O cálculo do endereço preserva IDX e flags.
 
 Direto/indireto contêm endereço de 16 bits; indireto lê um ponteiro de 16 bits. Endereços, ponteiros, dados e imediatos de 16 bits usam little-endian. LDA/STA e operações de AC usam dados de 8 bits; LDS/STS/LDX/STX usam 16 bits. Acesso de palavra em FFFF usa 0000 para o byte alto.
 
@@ -34,8 +34,8 @@ STX acompanha STA/STS, LDX acompanha LDA/LDS e INX/DCX formam um par junto de PU
 
 | Instrução | Operação | Bytes | Flags |
 |-----------|----------|-------|-----------------|
-| LDX | Carrega IDX com imediato ou palavra de memória | 3 direto/indireto/imediato; 2 indexado | Atualiza N pelo bit 15 e Z pelos 16 bits; preserva C |
-| STX | Grava IDX em memória como palavra | 3 direto/indireto; 2 indexado | Preserva N/Z/C |
+| LDX | Carrega IDX com imediato ou palavra de memória | 3 em todos os modos | Atualiza N pelo bit 15 e Z pelos 16 bits; preserva C |
+| STX | Grava IDX em memória como palavra | 3 em todos os modos permitidos | Preserva N/Z/C |
 | INX | IDX = (IDX + 1) mod 65536 | 1 | Preserva N/Z/C |
 | DCX | IDX = (IDX − 1) mod 65536 | 1 | Preserva N/Z/C |
 
@@ -45,16 +45,18 @@ LDX %0 calcula o endereço usando IDX anterior, lê ambos os bytes e só depois 
 
 São aceitas as bases já existentes, decimal, hexadecimal (0x ou H) e binário (0b ou B), também para indexado. O sinal negativo deve ser explícito; não reinterpretar valores positivos como negativos. Hexadecimal com sufixo deve começar por dígito; não misturar prefixo e sufixo.
 
-| Fonte | Valor | Byte do deslocamento |
-|-------|-------|----------------------|
-| %0 | 0 | 00 |
-| %15, %0x0F, %0FH, %0b1111, %1111B | +15 | 0F |
-| %-15, %-0x0F, %-0FH, %-0b1111, %-1111B | −15 | F1 |
-| %127 | +127 | 7F |
-| %-128, %-0x80 | −128 | 80 |
-| %0x80, %0xFF, %128, %-129 | Fora da faixa | Erro |
+| Fonte | Valor | Bytes do operando (baixo, alto) |
+|-------|-------|--------------------------------|
+| %0 | 0 | 00 00 |
+| %15, %0x0F, %0FH, %0b1111, %1111B | +15 | 0F 00 |
+| %-15, %-0x0F, %-0FH | −15 | F1 FF |
+| %256 | 256 | 00 01 |
+| %32767 | 32767 | FF 7F |
+| %-32768, %0x8000 | −32768 / 32768 | 00 80 |
+| %-1, %0xFFFF, %65535 | −1 / 65535 | FF FF |
+| %65536, %-32769 | Fora da faixa | Erro |
 
-Constantes e símbolos devem ser resolvidos antes de validar a faixa. `%ROTULO` representa o valor numérico do deslocamento, não um endereço absoluto nem uma diferença automática em relação a IDX. O limite existente de ROTULO+n é independente desta indexação e permanece na faixa 1–8.
+Constantes e símbolos devem ser resolvidos antes de validar a faixa. `%ROTULO` soma o endereço do rótulo a IDX. Assim, o operando pode ser a base fixa de um vetor e IDX seu índice em bytes; não há subtração automática de IDX. Um valor positivo acima de 32767 e seu equivalente negativo produzem o mesmo endereço na soma módulo 65536. O limite existente de ROTULO+n é independente desta indexação e permanece na faixa 1–8.
 
 ### 3.1. Extração dos bytes do endereço: HI e LO
 
@@ -145,14 +147,14 @@ Continuam livres: 1, 2, 3, 7, 18, 19, 21, 22, 23, 25, 26, 27, 31, 33, 34, 35, 38
 | LDX #0x1234 | 2A 34 12 |
 | LDX 0x2000 | 28 00 20 |
 | LDX @0x2000 | 29 00 20 |
-| LDX %0 | 2B 00 |
+| LDX %0 | 2B 00 00 |
 | STX 0x2000 | 18 00 20 |
-| STX %-2 | 1B FE |
-| LDA %0 | 23 00 |
-| STA %1 | 13 01 |
+| STX %-2 | 1B FE FF |
+| LDA %0 | 23 00 00 |
+| STA %1 | 13 01 00 |
 | INX | E8 |
 | DCX | EC |
-| JMP %0 | 83 00 |
+| JMP %0 | 83 00 00 |
 
 ## 7. Exemplo
 
@@ -184,4 +186,30 @@ IDX inicia em 0000 e é restaurado por reset e compilação. INX/DCX são circul
 
 LDS imediato muda de 27h para 26h; 27h passa a ser LDS indexado. Os exemplos existentes são fontes Assembly e compilam normalmente na 2.0. A coleção ExemplosOk foi validada na nova arquitetura.
 
-LDX/STX transferem dois bytes de dados. Indexado busca um byte de deslocamento sem ler ponteiro. INX/DCX buscam apenas o opcode. Cada byte de código ou dado conta um acesso, mantendo as regras da versão 1.2.
+LDX/STX transferem dois bytes de dados. Indexado busca dois bytes de operando sem ler ponteiro. INX/DCX buscam apenas o opcode. Cada byte de código ou dado conta um acesso, mantendo as regras da versão 1.2.
+
+
+## Operando indexado de 16 bits — atualização de 03/12/2026
+
+O modo 11 mantém seu opcode e passa a ocupar **3 bytes: opcode, byte baixo e byte alto do operando**. A CPU soma a palavra a IDX, módulo 65536. O operando pode ser um deslocamento negativo ou uma base fixa de 0 a 65535. O desassemblador apresenta a palavra como `%0xHHHH`, permitindo remontagem sem ambiguidade.
+
+![Diagrama conceitual do Sapiens 2.0 com operando indexado de 16 bits](diagramas_sapiens/sapiens_v2.0_com_idx_corrigido.svg)
+
+Exemplo com a mesma posição em dois vetores de bytes:
+
+```asm
+ORG 0
+    LDX #5
+    LDA %VETOR_A
+    STA %VETOR_B
+    HLT
+ORG 0x2000
+VETOR_A: DB 10, 20, 30, 40, 50, 60
+ORG 0x3000
+VETOR_B: DS 6
+END 0
+```
+
+O programa copia o sexto byte (60) de VETOR_A para VETOR_B. IDX é um deslocamento em bytes: para palavras de 16 bits, avance dois bytes por elemento. LDX indexado calcula o endereço com IDX anterior e depois substitui IDX; STX grava o IDX anterior.
+
+**Fontes Assembly:** os programas são distribuídos em linguagem de montagem. Abra e monte normalmente na versão atualizada; o montador recalcula os endereços dos rótulos considerando os três bytes de cada instrução indexada. Cada instrução indexada busca três bytes de código; JSR salva o PC após esses três bytes. Os demais modos mantêm seus tamanhos.

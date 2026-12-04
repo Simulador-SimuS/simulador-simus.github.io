@@ -7,9 +7,9 @@
 <tr><td>00</td><td>Direto</td><td>LDA 0x2000</td><td>3</td></tr>
 <tr><td>01</td><td>Indireto</td><td>LDA @0x2000</td><td>3</td></tr>
 <tr><td>10</td><td>Imediato único</td><td>LDA #10; LDS #1000; LDX #1000</td><td>2 para AC; 3 para SP/IDX</td></tr>
-<tr><td>11</td><td>Indexado</td><td>LDA %0; LDA %-2</td><td>2</td></tr>
+<tr><td>11</td><td>Indexado</td><td>LDA %VETOR; LDA %-2</td><td>3</td></tr>
 </tbody></table>
-<p>IDX é um registrador de 16 bits, inicialmente 0000. Endereço efetivo indexado: <code>(IDX + signExtend8(d)) &amp; 0xFFFF</code>. O deslocamento ocupa sempre um byte e deve estar em −128…127. <code>%0</code> é obrigatório sem deslocamento; <code>%</code> isolado é erro. Não há leitura de ponteiro no indexado. O cálculo do endereço preserva IDX e flags.</p>
+<p>IDX é um registrador de 16 bits, inicialmente 0000. Endereço efetivo indexado: <code>(IDX + operando16) &amp; 0xFFFF</code>. O operando ocupa dois bytes em little-endian; são aceitos valores de −32768 a 65535, com negativos em complemento de dois. <code>%0</code> é obrigatório sem deslocamento; <code>%</code> isolado é erro. Não há leitura de ponteiro no indexado. O cálculo do endereço preserva IDX e flags.</p>
 <p>Direto/indireto contêm endereço de 16 bits; indireto lê um ponteiro de 16 bits. Endereços, ponteiros, dados e imediatos de 16 bits usam little-endian. LDA/STA e operações de AC usam dados de 8 bits; LDS/STS/LDX/STX usam 16 bits. Acesso de palavra em FFFF usa 0000 para o byte alto.</p>
 <p>Imediatos normais: AC aceita −128…255; SP/IDX aceitam −32768…65535. O montador rejeita valores fora da faixa sem truncar. Valores negativos são codificados em complemento de dois. A CPU deve deduzir a largura pelo identificador da instrução, assim como o montador.</p>
 <h2>2. Instruções e opcodes escolhidos</h2>
@@ -24,8 +24,8 @@
 <p>STX acompanha STA/STS, LDX acompanha LDA/LDS e INX/DCX formam um par junto de PUSH/POP. Nenhuma instrução existente precisa ser renumerada. Combinações indicadas por traço são reservadas e rejeitadas pelo montador.</p>
 <table><tbody>
 <tr><td>Instrução</td><td>Operação</td><td>Bytes</td><td>Flags</td></tr>
-<tr><td>LDX</td><td>Carrega IDX com imediato ou palavra de memória</td><td>3 direto/indireto/imediato; 2 indexado</td><td>Atualiza N pelo bit 15 e Z pelos 16 bits; preserva C</td></tr>
-<tr><td>STX</td><td>Grava IDX em memória como palavra</td><td>3 direto/indireto; 2 indexado</td><td>Preserva N/Z/C</td></tr>
+<tr><td>LDX</td><td>Carrega IDX com imediato ou palavra de memória</td><td>3 em todos os modos</td><td>Atualiza N pelo bit 15 e Z pelos 16 bits; preserva C</td></tr>
+<tr><td>STX</td><td>Grava IDX em memória como palavra</td><td>3 em todos os modos permitidos</td><td>Preserva N/Z/C</td></tr>
 <tr><td>INX</td><td>IDX = (IDX + 1) mod 65536</td><td>1</td><td>Preserva N/Z/C</td></tr>
 <tr><td>DCX</td><td>IDX = (IDX − 1) mod 65536</td><td>1</td><td>Preserva N/Z/C</td></tr>
 </tbody></table>
@@ -33,15 +33,17 @@
 <h2>3. Formatos e validação</h2>
 <p>São aceitas as bases já existentes, decimal, hexadecimal (0x ou H) e binário (0b ou B), também para indexado. O sinal negativo deve ser explícito; não reinterpretar valores positivos como negativos. Hexadecimal com sufixo deve começar por dígito; não misturar prefixo e sufixo.</p>
 <table><tbody>
-<tr><td>Fonte</td><td>Valor</td><td>Byte do deslocamento</td></tr>
-<tr><td>%0</td><td>0</td><td>00</td></tr>
-<tr><td>%15, %0x0F, %0FH, %0b1111, %1111B</td><td>+15</td><td>0F</td></tr>
-<tr><td>%-15, %-0x0F, %-0FH, %-0b1111, %-1111B</td><td>−15</td><td>F1</td></tr>
-<tr><td>%127</td><td>+127</td><td>7F</td></tr>
-<tr><td>%-128, %-0x80</td><td>−128</td><td>80</td></tr>
-<tr><td>%0x80, %0xFF, %128, %-129</td><td>Fora da faixa</td><td>Erro</td></tr>
+<tr><td>Fonte</td><td>Valor</td><td>Bytes do operando (baixo, alto)</td></tr>
+<tr><td>%0</td><td>0</td><td>00 00</td></tr>
+<tr><td>%15, %0x0F, %0FH, %0b1111, %1111B</td><td>+15</td><td>0F 00</td></tr>
+<tr><td>%-15, %-0x0F, %-0FH</td><td>−15</td><td>F1 FF</td></tr>
+<tr><td>%256</td><td>256</td><td>00 01</td></tr>
+<tr><td>%32767</td><td>32767</td><td>FF 7F</td></tr>
+<tr><td>%-32768, %0x8000</td><td>−32768 / 32768</td><td>00 80</td></tr>
+<tr><td>%-1, %0xFFFF, %65535</td><td>−1 / 65535</td><td>FF FF</td></tr>
+<tr><td>%65536, %-32769</td><td>Fora da faixa</td><td>Erro</td></tr>
 </tbody></table>
-<p>Constantes e símbolos devem ser resolvidos antes de validar a faixa. <code>%ROTULO</code> representa o valor numérico do deslocamento, não um endereço absoluto nem uma diferença automática em relação a IDX. O limite existente de ROTULO+n é independente desta indexação e permanece na faixa 1–8.</p>
+<p>Constantes e símbolos devem ser resolvidos antes de validar a faixa. <code>%ROTULO</code> soma o endereço do rótulo a IDX. Assim, o operando pode ser a base fixa de um vetor e IDX seu índice em bytes; não há subtração automática de IDX. Um valor positivo acima de 32767 e seu equivalente negativo produzem o mesmo endereço na soma módulo 65536. O limite existente de ROTULO+n é independente desta indexação e permanece na faixa 1–8.</p>
 <h3>3.1. Extração dos bytes do endereço: HI e LO</h3>
 <p><code>HI(ROTULO)</code> extrai o byte alto do endereço de um rótulo: <code>(endereço &gt;&gt; 8) &amp; 0xFF</code>. <code>LO(ROTULO)</code> extrai o byte baixo: <code>endereço &amp; 0xFF</code>. A sintaxe adotada é HI/LO; LOW/HIGH não são aliases previstos.</p>
 <p>O argumento deve ser um único rótulo que identifica uma posição de memória, definido com ou sem dois pontos conforme a sintaxe aceita pelo montador. Constantes definidas por EQU não são aceitas, inclusive na forma <code>NOME: EQU valor</code> e mesmo quando seu valor é um endereço ou referencia um rótulo. Literais numéricos, expressões como VETOR+1 e chamadas aninhadas também não são argumentos válidos desta sintaxe.</p>
@@ -129,14 +131,14 @@ BASE EQU 0x1234
 <tr><td>LDX #0x1234</td><td>2A 34 12</td></tr>
 <tr><td>LDX 0x2000</td><td>28 00 20</td></tr>
 <tr><td>LDX @0x2000</td><td>29 00 20</td></tr>
-<tr><td>LDX %0</td><td>2B 00</td></tr>
+<tr><td>LDX %0</td><td>2B 00 00</td></tr>
 <tr><td>STX 0x2000</td><td>18 00 20</td></tr>
-<tr><td>STX %-2</td><td>1B FE</td></tr>
-<tr><td>LDA %0</td><td>23 00</td></tr>
-<tr><td>STA %1</td><td>13 01</td></tr>
+<tr><td>STX %-2</td><td>1B FE FF</td></tr>
+<tr><td>LDA %0</td><td>23 00 00</td></tr>
+<tr><td>STA %1</td><td>13 01 00</td></tr>
 <tr><td>INX</td><td>E8</td></tr>
 <tr><td>DCX</td><td>EC</td></tr>
-<tr><td>JMP %0</td><td>83 00</td></tr>
+<tr><td>JMP %0</td><td>83 00 00</td></tr>
 </tbody></table>
 <h2>7. Exemplo</h2>
 <pre><code>
@@ -177,4 +179,32 @@ END 0
 <h2>8. Compatibilidade, reset e contadores</h2>
 <p>IDX inicia em 0000 e é restaurado por reset e compilação. INX/DCX são circulares e preservam N/Z/C; LDS/LDX atualizam N pelo bit 15 e Z pelo valor de 16 bits, preservando C. ADX está excluída.</p>
 <p>LDS imediato muda de 27h para 26h; 27h passa a ser LDS indexado. Os exemplos existentes são fontes Assembly e compilam normalmente na 2.0. A coleção ExemplosOk foi validada na nova arquitetura.</p>
-<p>LDX/STX transferem dois bytes de dados. Indexado busca um byte de deslocamento sem ler ponteiro. INX/DCX buscam apenas o opcode. Cada byte de código ou dado conta um acesso, mantendo as regras da versão 1.2.</p></main></html>
+<p>LDX/STX transferem dois bytes de dados. Indexado busca dois bytes de operando sem ler ponteiro. INX/DCX buscam apenas o opcode. Cada byte de código ou dado conta um acesso, mantendo as regras da versão 1.2.</p>
+<h2>Operando indexado de 16 bits — atualização de 03/12/2026</h2>
+<p>O modo 11 mantém seu opcode e passa a ocupar <strong>3 bytes: opcode, byte baixo e byte alto do operando</strong>. A CPU soma a palavra a IDX, módulo 65536. O operando pode ser um deslocamento negativo ou uma base fixa de 0 a 65535. O desassemblador apresenta a palavra como <code>%0xHHHH</code>, permitindo remontagem sem ambiguidade.</p>
+<p><img src="diagramas_sapiens/sapiens_v2.0_com_idx_corrigido.svg" alt="Diagrama conceitual do Sapiens 2.0 com operando indexado de 16 bits" style="max-width:100%;height:auto"></p>
+<p>Exemplo com a mesma posição em dois vetores de bytes:</p>
+<pre><code>
+ORG 0
+
+    LDX #5
+
+    LDA %VETOR_A
+
+    STA %VETOR_B
+
+    HLT
+
+ORG 0x2000
+
+VETOR_A: DB 10, 20, 30, 40, 50, 60
+
+ORG 0x3000
+
+VETOR_B: DS 6
+
+END 0
+
+</code></pre>
+<p>O programa copia o sexto byte (60) de VETOR_A para VETOR_B. IDX é um deslocamento em bytes: para palavras de 16 bits, avance dois bytes por elemento. LDX indexado calcula o endereço com IDX anterior e depois substitui IDX; STX grava o IDX anterior.</p>
+<p><strong>Fontes Assembly:</strong> os programas são distribuídos em linguagem de montagem. Abra e monte normalmente na versão atualizada; o montador recalcula os endereços dos rótulos considerando os três bytes de cada instrução indexada. Cada instrução indexada busca três bytes de código; JSR salva o PC após esses três bytes. Os demais modos mantêm seus tamanhos.</p></main></html>

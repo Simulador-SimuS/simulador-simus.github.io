@@ -1409,8 +1409,8 @@ END
                 else if (!isFixed) {
                     if (mode === 2) val = [OPS.LDS, OPS.LDX].includes(base) ? this.fetch16() : this.fetch8();
                     else if (mode === 3) {
-                        const displacement = this.fetch8();
-                        addr = (this.idx + (displacement < 128 ? displacement : displacement - 256)) & 0xFFFF;
+                        const displacement = this.fetch16();
+                        addr = (this.idx + displacement) & 0xFFFF;
                         if (readsByte) val = this.readData(addr);
                     }
                     else {
@@ -2077,7 +2077,7 @@ END
                 calcSize: (argsStr, op) => {
                     let arg = argsStr.trim();
                     // Modo imediato (#): em geral 2 bytes; LDS usa dado imediato de 16 bits.
-                    if (arg.startsWith('%')) return 2;
+                    if (arg.startsWith('%')) return 3;
                     if (arg.startsWith('#')) return ['LDS', 'LDX'].includes(op) ? 3 : 2;
                     // Outros modos: 3 bytes (opcode + 2 bytes de endereço)
                     return 3;
@@ -2105,12 +2105,12 @@ END
                     debugMap[pc] = { srcLine: lineNum, cleanLine: cleanIndex, text: opRaw };
                     out.push({ a: pc++, v: (base << 2) | mode });
                     
-                    if (mode === 3 || (mode === 2 && ![OPS.LDS, OPS.LDX].includes(base))) {
-                        // Deslocamento indexado ou imediato de 8 bits.
+                    if (mode === 2 && ![OPS.LDS, OPS.LDX].includes(base)) {
+                        // Imediato de 8 bits.
                         debugMap[pc] = { srcLine: lineNum, cleanLine: cleanIndex, text: opRaw };
                         out.push({ a: pc++, v: val & 0xFF });
-                    } else if (mode === 2) {
-                        // Imediato de 16 bits de LDS/LDX.
+                    } else if (mode === 2 || mode === 3) {
+                        // Imediato de LDS/LDX ou deslocamento indexado: 16 bits little-endian.
                         debugMap[pc] = { srcLine: lineNum, cleanLine: cleanIndex, text: opRaw };
                         out.push({ a: pc++, v: val & 0xFF });
                         
@@ -2296,7 +2296,7 @@ END
                         const address = !immediate;
                         const resolved = asmValue(token, symbols);
                         if (immediate && !wide && resolved > 255 && symbolKinds.get(token.toUpperCase()) === 'LABEL') throw asmError('FAIXA', `O endereço de ${token} (0x${resolved.toString(16).toUpperCase().padStart(4, '0')}) não cabe no imediato de ${op}. Use LO(${token}), HI(${token}) ou LDX #${token}.`);
-                        asmRange(resolved, indexed ? -128 : address ? 0 : wide ? -32768 : -128, indexed ? 127 : wide ? 65535 : 255, indexed ? `Deslocamento indexado '${token}'` : address ? `Endereço '${token}'` : `Imediato '${token}'`);
+                        asmRange(resolved, indexed ? -32768 : address ? 0 : wide ? -32768 : -128, indexed ? 65535 : wide ? 65535 : 255, indexed ? `Deslocamento indexado '${token}'` : address ? `Endereço '${token}'` : `Imediato '${token}'`);
                     }
                     cleanSource.push({ line, text: opRaw, addr: pc });
                     type.generate(pc, op === 'DS' ? String(value) : args, symbols, line, errors, out, OPS[op], debugMap, cleanSource.length - 1, opRaw);
@@ -2992,9 +2992,9 @@ END
                     if (['LDS', 'LDX'].includes(name)) val |= cpu.mem[(pc + 2) & 0xFFFF] << 8;
                     return `${name} #${toHex(val, ['LDS', 'LDX'].includes(name) ? 4 : 2)}`;
 
-                case 3: // Indexado com deslocamento com sinal.
-                    val = cpu.mem[(pc + 1) & 0xFFFF];
-                    return `${name} %${val < 128 ? val : val - 256}`;
+                case 3: // Operando indexado de 16 bits; forma hexadecimal remontável.
+                    val = cpu.mem[(pc + 1) & 0xFFFF] | (cpu.mem[(pc + 2) & 0xFFFF] << 8);
+                    return `${name} %0x${toHex(val, 4)}`;
 
                 default:
                     return name;

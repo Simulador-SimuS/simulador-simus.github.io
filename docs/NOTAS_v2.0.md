@@ -4,7 +4,7 @@ Implementação da proposta de IDX, sem ADX. A versão 1.2 e seus manuais foram 
 
 - Registrador IDX de 16 bits, visível na interface e zerado no reset.
 - LDX, STX, INX e DCX com os identificadores 10, 6, 58 e 59.
-- Modo 11 indexado: `%deslocamento`, obrigatório, de −128 a 127. Disponível para dados, saltos, JSR e TRAP.
+- Modo 11 indexado: `%operando`, obrigatório, de −32768 a 65535, codificado em dois bytes little-endian; instrução de três bytes. Disponível para dados, saltos, JSR e TRAP.
 - Modo 10 imediato com largura determinada pela instrução: AC usa 8 bits; LDS/LDX usam 16 bits.
 - LDS/LDX atualizam N/Z de 16 bits e preservam C; INX/DCX preservam flags.
 - Busca de código e acessos de palavra circulam entre FFFF e 0000. Contadores incluem os bytes efetivamente acessados.
@@ -31,3 +31,11 @@ As TRAPs gráficas 20–25 e aritméticas 30–33 deixam de zerar IDX ao retorna
 `node testar_preservacao_idx_traps_v20.cjs` reproduz o problema no HTML antigo e verifica o corrigido com 1010 casos: endereçamento direto, indireto e indexado, caminhos de sucesso e erro, flags, resultados, reset e identidade entre HTML gerado e salvo. `node testar_regressao_correcao_idx_v20.cjs` compara a versão anterior e a corrigida nos fontes da pasta, incluindo os exemplos nativos IDX. A comparação da Forca está em `analise_segundo_trabalho/corrigidos/Analise_Forca_IDX_v2.html`.
 
 Após substituir o HTML, recarregue o simulador no navegador. Programas que salvavam/restauravam IDX para contornar o defeito continuam válidos; esse salvamento não é mais necessário ao redor dessas TRAPs. Rotinas assembly que alterem IDX por conta própria ainda devem definir sua convenção de preservação.
+
+## Operando indexado de 16 bits — 03/12/2026
+
+O modo 11 passa a buscar dois bytes de operando little-endian: `EA = (IDX + operando16) & 0xFFFF`. Instruções indexadas ocupam três bytes. O montador aceita −32768 a 65535, números, constantes e rótulos. A base fixa de um vetor pode ficar na instrução (`LDA %VETOR`), com IDX como índice em bytes. O desassemblador mostra `%0xHHHH`. JSR salva o PC após os três bytes, e os contadores incluem as duas leituras do operando.
+
+Os programas são distribuídos em fontes Assembly: abra e monte normalmente na versão atualizada; os rótulos são recalculados automaticamente. A CPU, o montador, a listagem e o desassemblador usam o mesmo formato. Acesso de palavras e uso do IDX anterior em LDX/STX são preservados.
+
+Validação: `node testar_idx_v20.cjs`, `node testar_idx16_v20.cjs` e `node testar_preservacao_idx_traps_v20.cjs`. O diagrama atualizado está em `diagramas_sapiens/sapiens_v2.0_com_idx_corrigido.svg`.

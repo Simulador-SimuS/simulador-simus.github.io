@@ -391,9 +391,9 @@ O opcode mantém seis bits de identificador e dois de modo: (identificador << 2)
 | 00 | Direto | LDA 0x2000 | 3 |
 | 01 | Indireto | LDA @0x2000 | 3 |
 | 10 | Imediato | LDA #10; LDS #1000; LDX #1000 | 2 para AC; 3 para SP/IDX |
-| 11 | Indexado | LDA %0; LDA %-2 | 2 |
+| 11 | Indexado | LDA %VETOR; LDA %-2 | 3 |
 
-Endereço efetivo indexado: (IDX + deslocamento com sinal de 8 bits) & 0xFFFF. O deslocamento obrigatório vai de −128 a 127; % isolado é erro. Não há leitura de ponteiro. O cálculo preserva IDX e flags. Em saltos, o endereço calculado é o destino; em TRAP, é o início do bloco de parâmetros. JSR salva o PC após consumir o deslocamento.
+Endereço efetivo indexado: (IDX + operando16) & 0xFFFF. O operando obrigatório ocupa dois bytes little-endian e aceita −32768 a 65535; % isolado é erro. Não há leitura de ponteiro. O cálculo preserva IDX e flags. Em saltos, o endereço calculado é o destino; em TRAP, é o início do bloco de parâmetros. JSR salva o PC após consumir o deslocamento.
 
 Direto/indireto usam um endereço de 16 bits; indireto lê um ponteiro de 16 bits. Palavras e imediatos de 16 bits usam little-endian. O byte alto de uma palavra em FFFF está em 0000. LDX %0 lê a palavra usando IDX anterior, antes de substituir IDX; STX %0 grava o IDX anterior no endereço calculado.
 
@@ -454,7 +454,7 @@ LOOP:
 
 Na versão 1.1, o montador informa linha, categoria e explicação para operandos inválidos, parâmetros indevidos, valores fora da faixa, rótulos duplicados, strings inválidas e regiões sobrepostas. Sobreposições incluem o endereço e a linha anterior. Clique no erro para navegar ao fonte. Montagens inválidas não carregam código parcial.
 
-Faixas: DB e imediato de 8 bits, -128–255; DW e LDS/LDX imediato, -32768–65535; endereços/ORG/END, 0–65535; portas IN/OUT, 0–255; DS, 0–65536 desde que caiba na memória; rótulo+deslocamento, 1–8; deslocamento indexado, −128–127. Valores fora da faixa são rejeitados, sem truncamento silencioso. Não misture prefixo e sufixo: use `0x0200` ou `0200h`, nunca `0x0200h`.
+Faixas: DB e imediato de 8 bits, -128–255; DW e LDS/LDX imediato, -32768–65535; endereços/ORG/END, 0–65535; portas IN/OUT, 0–255; DS, 0–65536 desde que caiba na memória; rótulo+deslocamento, 1–8; operando indexado de 16 bits, −32768–65535. Valores fora da faixa são rejeitados, sem truncamento silencioso. Não misture prefixo e sufixo: use `0x0200` ou `0200h`, nunca `0x0200h`.
 
 HLT é uma instrução sem operando de um byte.
 
@@ -670,3 +670,29 @@ O SimuS é uma ferramenta completa para aprendizado de arquitetura de computador
 Este manual cobre os aspectos essenciais do simulador. Para questões adicionais ou suporte técnico, consulte a documentação do processador Sapiens ou entre em contato com o desenvolvedor.
 
 **Bons estudos e boa programação!**
+
+
+## Operando indexado de 16 bits — atualização de 03/12/2026
+
+O modo 11 mantém seu opcode e passa a ocupar **3 bytes: opcode, byte baixo e byte alto do operando**. A CPU soma a palavra a IDX, módulo 65536. O operando pode ser um deslocamento negativo ou uma base fixa de 0 a 65535. O desassemblador apresenta a palavra como `%0xHHHH`, permitindo remontagem sem ambiguidade.
+
+![Diagrama conceitual do Sapiens 2.0 com operando indexado de 16 bits](diagramas_sapiens/sapiens_v2.0_com_idx_corrigido.svg)
+
+Exemplo com a mesma posição em dois vetores de bytes:
+
+```asm
+ORG 0
+    LDX #5
+    LDA %VETOR_A
+    STA %VETOR_B
+    HLT
+ORG 0x2000
+VETOR_A: DB 10, 20, 30, 40, 50, 60
+ORG 0x3000
+VETOR_B: DS 6
+END 0
+```
+
+O programa copia o sexto byte (60) de VETOR_A para VETOR_B. IDX é um deslocamento em bytes: para palavras de 16 bits, avance dois bytes por elemento. LDX indexado calcula o endereço com IDX anterior e depois substitui IDX; STX grava o IDX anterior.
+
+**Fontes Assembly:** os programas são distribuídos em linguagem de montagem. Abra e monte normalmente na versão atualizada; o montador recalcula os endereços dos rótulos considerando os três bytes de cada instrução indexada. Cada instrução indexada busca três bytes de código; JSR salva o PC após esses três bytes. Os demais modos mantêm seus tamanhos.
